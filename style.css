@@ -105,3 +105,8 @@ time{font:700 min(14.5vw,9vh)/.95 BC,sans-serif;display:block;white-space:nowrap
 .total{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:16px;border-top:1px solid var(--trait);padding:12px 0}
 .total b:nth-child(2),.total span:last-child{text-align:right;white-space:nowrap}
 @media(prefers-reduced-motion:no-preference){#seance,.panneau{transition:background-color .2s}.bat #reps{animation:bat .18s}@keyframes bat{50%{transform:scale(1.06)}}#reps{transform-origin:left bottom}}
+/* Indicateur Tour / Repos en évidence : pastille aux couleurs inversées */
+#seance #l-chrono{display:inline-block;width:fit-content;font:700 min(9vw,5.5vh)/1 BC,sans-serif;background:var(--t);color:var(--c);border-radius:8px;padding:4px 12px 5px;margin-bottom:6px}
+#seance[data-etat=pret] small#l-chrono{background:#161616;color:var(--jaune)}
+.quoi span#etape{font:700 min(6.5vw,3.6vh)/1 BC,sans-serif}
+@media(orientation:landscape) and (max-height:600px){#seance #l-chrono{font-size:min(9vh,4.4vw)}.quoi span#etape{font-size:min(7vh,3.4vw)}}
