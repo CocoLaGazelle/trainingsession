@@ -26,6 +26,8 @@ button:focus-visible,summary:focus-visible,input:focus-visible+span{outline:3px 
 .deux{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-bottom:120px}
 .exo{display:grid;grid-template-columns:72px 1fr auto;gap:4px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--trait)}
 #programme .exo:last-child{margin-bottom:8px}
+.vide{padding:4px 0 14px}
+#ajouter.principal{width:100%}
 .exo svg{width:72px;height:54px;grid-row:span 2}
 .exo .sup{font-size:14px;color:var(--doux);text-decoration:underline;padding:0 4px;min-height:44px}
 .exo .pas{grid-column:2/4;justify-self:start}

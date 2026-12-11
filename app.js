@@ -21,19 +21,22 @@
   const pic = e => '<svg class="fig" viewBox="0 0 112 86" aria-hidden="true">' + FIG[e].map((f, i) => `<g class="${i ? '' : 'avant'}"><circle cx="${f[0]}" cy="${f[1]}" r="8"/><path d="${f[2]}"/></g>`).join('') + '</svg>';
 
   /* ---------- Accueil ---------- */
-  const reg = Object.assign({ programme: [{ exo: 'squat', objectif: 15 }, { exo: 'pompe', objectif: 10 }], passages: 3, finAuto: 8, amplitude: 'normale', son: 'bip', prepa: 10, cam: 'user' }, lire('repete-reglages', {}));
-  reg.programme = reg.programme.filter(p => EXOS[p.exo]); if (!reg.programme.length) reg.programme = [{ exo: 'squat', objectif: 15 }];
+  const reg = Object.assign({ passages: 3, finAuto: 8, amplitude: 'normale', son: 'bip', prepa: 10, cam: 'user' }, lire('repete-reglages', {}), { programme: [] });
   const CHOIX = {
     finAuto: [[5, '5 s'], [8, '8 s'], [12, '12 s'], [0, 'Manuel']], amplitude: [['souple', 'Souple'], ['normale', 'Normale'], ['stricte', 'Stricte']],
     son: [['bip', 'Bip'], ['voix', 'Voix'], ['muet', 'Muet']], prepa: [[5, '5 s'], [10, '10 s'], [20, '20 s']]
   };
   let histo = lire('repete-historique', []);
   function accueil() {
-    $('#programme').innerHTML = reg.programme.map((p, i) => `<div class="exo">${pic(p.exo)}<span class="nom"><b>${EXOS[p.exo].nom}</b><small>${EXOS[p.exo].vue}</small></span>${reg.programme.length > 1 ? `<button class="sup" data-sup="${i}" aria-label="Retirer ${EXOS[p.exo].nom}">Retirer</button>` : '<span></span>'}<span class="pas" data-i="${i}"><button aria-label="Moins">−</button><output>${p.objectif ? p.objectif + ' rép.' : 'Libre'}</output><button aria-label="Plus">+</button></span></div>`).join('');
+    $('#programme').innerHTML = reg.programme.map((p, i) => `<div class="exo">${pic(p.exo)}<span class="nom"><b>${EXOS[p.exo].nom}</b><small>${EXOS[p.exo].vue}</small></span>${reg.programme.length ? `<button class="sup" data-sup="${i}" aria-label="Retirer ${EXOS[p.exo].nom}">Retirer</button>` : '<span></span>'}<span class="pas" data-i="${i}"><button aria-label="Moins">−</button><output>${p.objectif ? p.objectif + ' rép.' : 'Libre'}</output><button aria-label="Plus">+</button></span></div>`).join('');
+    if (!reg.programme.length) $('#programme').innerHTML = '<small class="vide">Aucun exercice pour l\'instant. Choisis-en un pour commencer.</small>';
+    $('#ajouter').textContent = reg.programme.length ? 'Ajouter un exercice' : 'Choisir un exercice';
+    $('#ajouter').classList.toggle('principal', !reg.programme.length); $('#ajouter').classList.toggle('large', !!reg.programme.length);
+    $('#lancer').textContent = reg.programme.length ? 'Commencer la séance' : 'Choisir un exercice';
     $('#v-passages').textContent = reg.passages ? reg.passages + ' fois' : 'Libre';
-    $('#aide-passages').textContent = reg.passages ? pl(reg.passages * reg.programme.length, 'tour') + ' au total' : 'Tu arrêtes quand tu veux';
+    $('#aide-passages').textContent = !reg.programme.length ? '' : reg.passages ? pl(reg.passages * reg.programme.length, 'tour') + ' au total' : 'Tu arrêtes quand tu veux';
     $('#historique').innerHTML = histo.length ? histo.slice(0, 30).map((h, i) => `<button data-h="${i}"><b>${new Date(h.date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</b><b>${h.tours.reduce((a, t) => a + t.reps, 0)}</b><small>${pl(h.tours.length, 'tour')} en ${mn(h.total)}, ${[...new Set(h.tours.map(t => EXOS[t.exo].nom.toLowerCase()))].join(', ')}</small></button>`).join('') : '<small>Tes séances terminées s\'afficheront ici.</small>';
-    ecrire('repete-reglages', reg);
+    const { programme, ...rest } = reg; ecrire('repete-reglages', rest);
   }
   for (const f of $$('[data-choix]')) {
     const c = f.dataset.choix;
@@ -181,7 +184,7 @@
     if (c !== nTours) { nTours = c; $('#tours').innerHTML = S.tours.map((x, i) => `<li>${i + 1}. ${EXOS[x.exo].nom} ${x.reps} en ${mn(x.duree)}</li>`).join(''); $('#tours').scrollLeft = 1e5; }
   }
   const actif = f => () => { if (S && pret && !enPause) { f(tps()); } };
-  $('#lancer').onclick = () => commencer(true);
+  $('#lancer').onclick = () => reg.programme.length ? commencer(true) : $('#choix').showModal();
   $('#action').onclick = actif(t => S.etat === 'effort' ? S.terminerTour(t, 'manuel') : S.demarrer(t));
   $('#compte').onclick = actif(t => S.corriger(1, t)); $('#moins').onclick = actif(t => S.corriger(-1, t));
   $('#second').onclick = actif(t => S.etat === 'repos' ? S.reprendre(t) : S.passer());
