@@ -4,6 +4,7 @@
   const ecrire = (c, v) => { try { localStorage.setItem(c, JSON.stringify(v)); } catch (e) { } };
   const mn = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const fin = s => { const d = Math.floor(Math.max(0, s) * 10); return Math.floor(d / 600) + ':' + String(Math.floor(d / 10) % 60).padStart(2, '0') + ',' + d % 10; };
+  const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const pl = (n, m) => n + ' ' + m + (n > 1 ? 's' : '');
 
   // Pictogrammes : position de départ estompée, bout du mouvement plein. [tête x, y], tracés
@@ -28,14 +29,15 @@
   };
   let histo = lire('repete-historique', []);
   function accueil() {
-    $('#programme').innerHTML = reg.programme.map((p, i) => `<div class="exo">${pic(p.exo)}<span class="nom"><b>${EXOS[p.exo].nom}</b><small>${EXOS[p.exo].vue}</small></span>${reg.programme.length ? `<button class="sup" data-sup="${i}" aria-label="Retirer ${EXOS[p.exo].nom}">Retirer</button>` : '<span></span>'}<span class="pas" data-i="${i}"><button aria-label="Moins">−</button><output>${p.objectif ? p.objectif + ' rép.' : 'Libre'}</output><button aria-label="Plus">+</button></span></div>`).join('');
+    $('#programme').innerHTML = reg.programme.map((p, i) => `<div class="exo">${pic(p.exo)}<span class="nom"><b>${EXOS[p.exo].nom}</b><small>${EXOS[p.exo].vue}</small></span>${reg.programme.length ? `<button class="sup" data-sup="${i}" aria-label="Retirer ${EXOS[p.exo].nom}">Retirer</button>` : '<span></span>'}<span class="pas" data-i="${i}"><button aria-label="Diminuer l'objectif de ${EXOS[p.exo].nom}">−</button><output aria-live="polite">${p.objectif ? p.objectif + ' rép.' : 'Libre'}</output><button aria-label="Augmenter l'objectif de ${EXOS[p.exo].nom}">+</button></span></div>`).join('');
     if (!reg.programme.length) $('#programme').innerHTML = '<small class="vide">Aucun exercice pour l\'instant. Choisis-en un pour commencer.</small>';
     $('#ajouter').textContent = reg.programme.length ? 'Ajouter un exercice' : 'Choisir un exercice';
     $('#ajouter').classList.toggle('principal', !reg.programme.length); $('#ajouter').classList.toggle('large', !!reg.programme.length);
     $('#lancer').textContent = reg.programme.length ? 'Commencer la séance' : 'Choisir un exercice';
-    $('#v-passages').textContent = reg.passages ? reg.passages + ' fois' : 'Libre';
-    $('#aide-passages').textContent = !reg.programme.length ? '' : reg.passages ? pl(reg.passages * reg.programme.length, 'tour') + ' au total' : 'Tu arrêtes quand tu veux';
-    $('#historique').innerHTML = histo.length ? histo.slice(0, 30).map((h, i) => `<button data-h="${i}"><b>${new Date(h.date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</b><b>${h.tours.reduce((a, t) => a + t.reps, 0)}</b><small>${pl(h.tours.length, 'tour')} en ${mn(h.total)}, ${[...new Set(h.tours.map(t => EXOS[t.exo].nom.toLowerCase()))].join(', ')}</small></button>`).join('') : '<small>Tes séances terminées s\'afficheront ici.</small>';
+    $('#v-passages').textContent = reg.passages ? pl(reg.passages, 'série') : 'Libre';
+    $('#aide-passages').textContent = !reg.programme.length ? '' : reg.passages ? pl(reg.passages * reg.programme.length, 'tour') + ' au total' : 'Sans limite, tu arrêtes quand tu veux';
+    $('#historique').innerHTML = histo.length ? histo.slice(0, 30).map((h, i) => `<button data-h="${i}"><b>${new Date(h.date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: new Date(h.date).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })}</b><b>${h.tours.reduce((a, t) => a + t.reps, 0)}</b><small>${pl(h.tours.length, 'tour')} en ${mn(h.total)}, ${[...new Set(h.tours.map(t => EXOS[t.exo].nom.toLowerCase()))].join(', ')}</small></button>`).join('') : '<small>Tes séances terminées s\'afficheront ici.</small>';
+    $('#aide-amp').textContent = { souple: 'Souple : une répétition compte même si tu ne vas pas tout à fait au bout.', normale: 'Normale : il faut faire l\'essentiel du mouvement.', stricte: 'Stricte : il faut aller au bout du mouvement à chaque fois.' }[reg.amplitude];
     const { programme, ...rest } = reg; ecrire('repete-reglages', rest);
   }
   for (const f of $$('[data-choix]')) {
@@ -43,12 +45,27 @@
     f.insertAdjacentHTML('beforeend', CHOIX[c].map(([v, l]) => `<label><input type="radio" name="${c}" value="${v}" ${reg[c] === v ? 'checked' : ''}><span>${l}</span></label>`).join(''));
     f.addEventListener('change', e => { reg[c] = CHOIX[c].find(x => String(x[0]) === e.target.value)[0]; accueil(); });
   }
+  // Appui long sur − / + : répète de plus en plus vite (1 par 1, puis 5 par 5)
+  let tient = null, tenu = false;
+  const lacher = () => { clearTimeout(tient); tient = null; };
+  $('#accueil').addEventListener('pointerdown', e => {
+    const b = e.target.closest('.pas button'); if (!b) return; tenu = false;
+    const p = b.parentElement, i = [...p.parentElement.parentElement.querySelectorAll('.pas')].indexOf(p);
+    let n = 0;
+    const tic = () => { tenu = true; n++; const q = b.isConnected ? b : document.querySelectorAll('#accueil .pas')[i]?.children[b === p.firstElementChild ? 0 : 2]; if (q) pas(q, n > 10 ? 5 : 1); tient = setTimeout(tic, n > 10 ? 320 : 150); };
+    tient = setTimeout(tic, 420);
+  });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('#accueil').addEventListener(ev, lacher);
+  function pas(b, k) {
+    const p = b.parentElement, d = (b === p.firstElementChild ? -1 : 1) * k;
+    if (p.dataset.pas) reg.passages = Math.max(0, Math.min(20, reg.passages + Math.sign(d)));
+    else { const o = reg.programme[p.dataset.i]; o.objectif = Math.max(0, Math.min(200, (k > 1 ? Math.round(o.objectif / 5) * 5 : o.objectif) + d)); }
+    accueil();
+  }
   $('#accueil').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    const pas = b.parentElement.matches('.pas') && b.parentElement, d = pas && (b === pas.firstElementChild ? -1 : 1);
-    if (pas && pas.dataset.pas) reg.passages = Math.max(0, Math.min(20, reg.passages + d));
-    else if (pas) { const p = reg.programme[pas.dataset.i]; p.objectif = Math.max(0, Math.min(200, p.objectif + d)); }
-    else if (b.dataset.sup) reg.programme.splice(b.dataset.sup, 1);
+    if (b.closest('.pas')) { if (!tenu) pas(b, 1); tenu = false; return; }
+    if (b.dataset.sup) reg.programme.splice(b.dataset.sup, 1);
     else if (b.dataset.h) return bilan(histo[b.dataset.h]);
     else return;
     accueil();
@@ -77,12 +94,14 @@
   let S = null, flux = null, jeton = 0, avecCam = false, pret = false, enPause = false, decale = 0, pauseA = 0, verrou = null, vuLe = 0;
   const tps = () => ((enPause ? pauseA : performance.now()) - decale) / 1000;
 
+  const annonce = t => { const a = $('#annonce'); a.textContent = ''; setTimeout(() => { a.textContent = t; }, 50); };
   function signal(quoi, x) {
     if (quoi === 'rep') {
       if (!dire(x)) bip(S && S.etape.objectif && x >= S.etape.objectif ? 1320 : 880);
+      if (reg.son !== 'voix') annonce(pl(x, 'répétition'));
       vibre(40); ecran.classList.remove('bat'); void ecran.offsetWidth; ecran.classList.add('bat');
     }
-    if (quoi === 'tour') { bip(660, .18, .15); bip(990, .3, .33); vibre([120, 60, 120]); setTimeout(() => S && S.etat === 'repos' && dire('Tour terminé. Suivant : ' + EXOS[S.etape.exo].nom), 700); }
+    if (quoi === 'tour') { bip(660, .18, .15); bip(990, .3, .33); vibre([120, 60, 120]); annonce('Tour terminé, repos'); setTimeout(() => S && S.etat === 'repos' && dire('Tour terminé. Suivant : ' + EXOS[S.etape.exo].nom), 700); }
     if (quoi === 'fini') { [660, 880, 1320].forEach((f, i) => bip(f, .3, .15 + i * .18)); vibre([200, 80, 200]); setTimeout(() => dire('Séance terminée'), 700); }
   }
 
@@ -115,7 +134,7 @@
     if (reg.son === 'voix' && window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(' '));
     avecCam = cam; pret = false; enPause = false; decale = 0;
     S = new Seance({ programme: reg.programme.map(p => ({ ...p })), passages: reg.passages, finAuto: reg.finAuto, amplitude: reg.amplitude }, signal);
-    ecran.classList.toggle('sans', !cam); $('#decompte').hidden = true; cx.clearRect(0, 0, toile.width, toile.height);
+    ecran.classList.toggle('sans', !cam); $('#compte').setAttribute('aria-label', cam ? 'Ajouter une répétition (appui long)' : 'Ajouter une répétition'); $('#decompte').hidden = true; cx.clearRect(0, 0, toile.width, toile.height);
     montrer('seance'); statut(cam ? 'Ouverture de la caméra…' : 'Touche le chiffre à chaque répétition'); peindre();
     veille();
     if (cam) try {
@@ -131,7 +150,7 @@
   }
   async function compterARebours(moi) {
     const d = $('#decompte'); d.hidden = false;
-    for (let i = reg.prepa; i > 0 && moi === jeton; i--) { d.textContent = i; if (i <= 3) bip(520, .08); await new Promise(r => setTimeout(r, 1000)); }
+    for (let i = reg.prepa; i > 0 && moi === jeton; i--) { d.innerHTML = `${i}<small>Téléphone à 2 ou 3 m, ${esc(EXOS[S.etape.exo].vue.toLowerCase())}, corps entier visible</small>`; if (i <= 3) bip(520, .08); await new Promise(r => setTimeout(r, 1000)); }
     d.hidden = true; if (moi === jeton) bip(1040, .35);
   }
   const statut = t => { const s = $('#statut'); if (s.textContent !== t) s.textContent = t; };
@@ -149,7 +168,7 @@
       if (r) {
         const j = $('.jauge i'); j.style.transform = `scaleY(${r.p || 0})`; j.parentElement.classList.toggle('lu', (r.p || 0) >= S.compteur.haut);
         if (r.visible) vuLe = performance.now();
-        statut(r.visible ? (pret ? '' : 'Je te vois, tiens-toi prêt') : 'Je ne te vois pas en entier : recule ou tourne-toi');
+        statut(r.visible ? (pret ? (S.etat === 'pret' && !S.essai ? 'Fais 2 répétitions pour lancer le tour' : '') : 'Je te vois, tiens-toi prêt') : 'Je ne te vois pas en entier : recule ou tourne-toi');
       }
       await new Promise(r => requestAnimationFrame(r));
     }
@@ -186,11 +205,20 @@
   const actif = f => () => { if (S && pret && !enPause) { f(tps()); } };
   $('#lancer').onclick = () => reg.programme.length ? commencer(true) : $('#choix').showModal();
   $('#action').onclick = actif(t => S.etat === 'effort' ? S.terminerTour(t, 'manuel') : S.demarrer(t));
-  $('#compte').onclick = actif(t => S.corriger(1, t)); $('#moins').onclick = actif(t => S.corriger(-1, t));
+  let presse = null;
+  $('#compte').onclick = actif(t => { if (!avecCam) S.corriger(1, t); else statut('Appui long sur le chiffre pour ajouter une répétition'); });
+  $('#compte').addEventListener('pointerdown', () => { if (avecCam) presse = setTimeout(actif(t => { S.corriger(1, t); vibre(30); }), 550); });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('#compte').addEventListener(ev, () => clearTimeout(presse));
+  $('#compte').addEventListener('contextmenu', e => e.preventDefault()); $('#moins').onclick = actif(t => S.corriger(-1, t));
   $('#second').onclick = actif(t => S.etat === 'repos' ? S.reprendre(t) : S.passer());
   $('#pause').onclick = () => { if (!pret) return; if (enPause) { decale += performance.now() - pauseA; enPause = false; statut(''); } else { pauseA = performance.now(); enPause = true; peindre(); } };
   $('#tourner').onclick = async () => { reg.cam = reg.cam === 'user' ? 'environment' : 'user'; ecrire('repete-reglages', reg); try { await ouvrirCam(); } catch (e) { statut('Cette caméra n\'est pas disponible'); reg.cam = reg.cam === 'user' ? 'environment' : 'user'; ouvrirCam().catch(() => { }); } };
-  $('#quitter').onclick = () => { if (!S) return; S.arreter(tps()); terminer(); };
+  let arme = 0;
+  $('#quitter').onclick = () => {
+    if (!S) return; const q = $('#quitter');
+    if (!arme) { q.classList.add('arme'); q.setAttribute('aria-label', 'Confirmer la fin de la séance'); arme = setTimeout(() => { arme = 0; q.classList.remove('arme'); q.setAttribute('aria-label', 'Terminer la séance'); }, 3000); return; }
+    clearTimeout(arme); arme = 0; q.classList.remove('arme'); q.setAttribute('aria-label', 'Terminer la séance'); S.arreter(tps()); terminer();
+  };
   function terminer() {
     const t = S.total(tps()), s = S; jeton++; pret = false; fermerCam(); if (verrou) { verrou.release().catch(() => { }); verrou = null; }
     const tours = s.tours.filter(x => x.reps > 0 || x.duree > 3); S = null;
@@ -214,7 +242,7 @@
     $('#b-titre').textContent = pl(h.tours.reduce((a, t) => a + t.reps, 0), 'répétition');
     $('#b-sous').textContent = `${pl(h.tours.length, 'tour')} en ${mn(h.total)}, dont ${mn(h.tours.reduce((a, t) => a + t.repos, 0))} de repos. ${new Date(h.date).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })}`;
     $('#b-tours').innerHTML = h.tours.map((t, i) => `<div class="rang"><i>${i + 1}</i><span><b>${EXOS[t.exo].nom}</b><small>${mn(t.duree)}${t.repos >= 1 ? ', repos ' + mn(t.repos) + ' avant' : ''}</small></span><span class="pas" data-t="${i}"><button aria-label="Moins">−</button><output>${t.reps}</output><button aria-label="Plus">+</button></span><button class="sup" data-x="${i}" aria-label="Supprimer le tour ${i + 1}">×</button></div>`).join('');
-    $('#b-exos').innerHTML = parExo(h).map(([e, x]) => `<div class="total"><b>${EXOS[e].nom}</b><b>${x.r}</b><span>${x.r ? (x.d / x.r).toFixed(1).replace('.', ',') + ' s par rép.' : ''}</span></div>`).join('');
+    $('#b-exos').innerHTML = parExo(h).map(([e, x]) => `<div class="total"><b>${EXOS[e].nom}</b><b>${x.r}</b><span>${x.r && x.d / x.r >= .5 ? (x.d / x.r).toFixed(1).replace('.', ',') + ' s par rép.' : ''}</span></div>`).join('');
   }
   $('#b-tours').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;

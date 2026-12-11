@@ -110,3 +110,14 @@ time{font:700 min(14.5vw,9vh)/.95 BC,sans-serif;display:block;white-space:nowrap
 #seance[data-etat=pret] small#l-chrono{background:#161616;color:var(--jaune)}
 .quoi span#etape{font:700 min(6.5vw,3.6vh)/1 BC,sans-serif}
 @media(orientation:landscape) and (max-height:600px){#seance #l-chrono{font-size:min(9vh,4.4vw)}.quoi span#etape{font-size:min(7vh,3.4vw)}}
+
+/* Version 7 */
+.lecteur{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.aide{margin:-10px 0 18px}
+#quitter span{display:none}
+#quitter.arme{width:auto;padding:0 18px 0 12px;border-radius:26px;background:#fff;color:#161616;grid-auto-flow:column;gap:6px}
+#quitter.arme span{display:inline;font-size:17px}
+#decompte{grid-template-rows:1fr auto;padding:0 20px 24px}
+#decompte small{font:700 17px/1.3 B,sans-serif;text-align:center;background:#000b;border-radius:8px;padding:8px 14px;max-width:30em}
+#decompte{align-items:center;justify-items:center}
+.cam:has(#decompte:not([hidden])) #statut{display:none}

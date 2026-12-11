@@ -23,9 +23,10 @@
   </section>
   <section class="bloc" aria-labelledby="t-reg">
     <h2 id="t-reg">Réglages</h2>
-    <div class="ligne"><span><b>Répéter la séance</b><small id="aide-passages"></small></span><span class="pas" data-pas="passages"><button aria-label="Moins">−</button><output id="v-passages"></output><button aria-label="Plus">+</button></span></div>
+    <div class="ligne"><span><b>Séries de chaque exercice</b><small id="aide-passages"></small></span><span class="pas" data-pas="passages"><button aria-label="Moins de séries">−</button><output id="v-passages" aria-live="polite"></output><button aria-label="Plus de séries">+</button></span></div>
     <fieldset data-choix="finAuto"><legend>Fermer le tour après un arrêt de</legend></fieldset>
-    <fieldset data-choix="amplitude"><legend>Amplitude demandée</legend></fieldset>
+    <fieldset data-choix="amplitude" aria-describedby="aide-amp"><legend>Amplitude demandée</legend></fieldset>
+    <small id="aide-amp" class="aide"></small>
     <fieldset data-choix="son"><legend>Son à chaque répétition</legend></fieldset>
     <fieldset data-choix="prepa"><legend>Temps pour se placer</legend></fieldset>
   </section>
@@ -41,7 +42,7 @@
     <p id="statut" role="status"></p>
     <div id="decompte" hidden></div>
     <button id="tourner" class="rond" aria-label="Changer de caméra"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5"/></svg></button>
-    <button id="quitter" class="rond" aria-label="Terminer la séance"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+    <button id="quitter" class="rond" aria-label="Terminer la séance"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg><span>Terminer ?</span></button>
   </div>
   <div class="panneau">
     <div class="quoi"><b id="exo"></b><span id="etape"></span></div>
@@ -63,6 +64,7 @@
   <div class="barre"><button id="retour" class="principal">Retour à l'accueil</button></div>
 </main>
 
+<p id="annonce" class="lecteur" aria-live="assertive"></p>
 <dialog id="choix"><h2>Quel exercice ?</h2><div id="grille"></div><button class="large" data-fermer>Annuler</button></dialog>
 <dialog id="souci"><h2 id="s-titre"></h2><p id="s-texte"></p><button class="principal" id="s-retry">Réessayer</button><button class="large" id="s-sans">Continuer sans caméra</button><button class="large" id="s-annuler">Annuler</button></dialog>
 <script src="moteur.js"></script>
