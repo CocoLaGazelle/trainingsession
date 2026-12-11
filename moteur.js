@@ -41,12 +41,21 @@
     return d;
   };
   const levee = k => cotes(k, [0, 1, 2], (e, c, p) => (e.y - p.y) / (dist(e, c) + dist(c, p) + 1e-6));
+  function couche(k) {
+    const h = moyenne(levee(k)), a = ponderee(cotes(k, [0, 1, 2], (e, c, p) => p.y > e.y + dist(e, c) * .3 ? null : angle(e, c, p)));
+    if (h === null && a === null) return null;
+    return Math.max(h === null ? 0 : 1 - entre(h, .3, .82), a === null ? 0 : 1 - entre(a, 85, 155));
+  }
   const EXOS = {
     squat: { nom: 'Squats', vue: 'De face ou de profil', min: .6, f: (k, m, dt) => { const v = moyenne(cuisse(k)); return v === null ? null : Math.max(entre(v, .05, .65), descente(k, m, dt)); } },
     fente: { nom: 'Fentes', vue: 'De profil', min: .6, f: (k, m, dt) => { const v = maxi(cuisse(k)); return v === null ? null : Math.max(entre(v, .08, .7), descente(k, m, dt)); } },
     pompe: { nom: 'Pompes', vue: 'De profil, téléphone au sol', min: .5, f: k => { const v = ponderee(cotes(k, [0, 1, 2], (e, c, p) => p.y < e.y ? null : angle(e, c, p))); return v === null ? null : 1 - entre(v, 85, 160); } },
     // Machine type Hammer Strength : départ coudes pliés, bout bras tendus vers le bas
     dips: { nom: 'Dips assis (machine)', vue: 'De profil, bras visible', min: .6, f: k => { const v = ponderee(cotes(k, [0, 1, 2], (e, c, p) => p.y < e.y ? null : angle(e, c, p))); return v === null ? null : entre(v, 88, 155); } },
+    // Allongé sur le banc : départ bras tendus vers le haut, bout charge à la poitrine.
+    // Deux mesures, on garde la plus nette : hauteur du poignet au-dessus de l'épaule, et pli du coude (vue de profil)
+    couche: { nom: 'Développé couché (barre)', vue: 'De profil, téléphone à hauteur du banc', min: .7, f: couche },
+    coucheH: { nom: 'Développé couché (haltères)', vue: 'De profil, téléphone à hauteur du banc', min: .7, f: couche },
     traction: { nom: 'Tractions', vue: 'De face ou de dos', min: .7, f: k => { const v = moyenne(levee(k)); return v === null || v < -.15 ? null : 1 - entre(v, .25, .9); } },
     curl: { nom: 'Curls biceps', vue: 'De profil ou de face', min: .6, f: k => { const v = cotes(k, [0, 1, 2], (e, c, p) => c.y < e.y ? null : angle(e, c, p)); return v.length ? 1 - entre(Math.min(...v.map(a => a.v)), 60, 150) : null; } },
     developpe: { nom: 'Développé épaules', vue: 'De face', min: .6, f: k => { const v = moyenne(levee(k)); return v === null ? null : entre(v, .3, .88); } },

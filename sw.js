@@ -1,6 +1,6 @@
 // Garde l'application sur l'appareil. Changer VERSION à chaque mise à jour : les téléphones la récupèrent seuls.
 // Les gros fichiers (détection, polices) ont leur propre cache et ne sont pas retéléchargés ; changer LOURD s'ils changent.
-const VERSION = 'repete-7', LOURD = 'repete-lourd-1';
+const VERSION = 'repete-8', LOURD = 'repete-lourd-1';
 const CODE = ['./', 'style.css', 'moteur.js', 'vision.js', 'app.js', 'manifest.webmanifest'];
 const GROS = ['lib/tf.min.js', 'modele/movenet-lightning.json', 'modele/movenet-lightning.bin', 'icones/180.png', 'icones/192.png', 'icones/512.png', 'polices/barlow-condensed-latin-600-normal.woff2', 'polices/barlow-condensed-latin-700-normal.woff2', 'polices/barlow-latin-500-normal.woff2', 'polices/barlow-latin-700-normal.woff2'];
 async function installer() {
