@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Répète</title>
+<meta name="description" content="Compteur de répétitions à la caméra, chronomètre et tours automatiques.">
+<meta name="theme-color" content="#f2c200">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icones/180.png">
+<link rel="icon" href="icones/192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Répète">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="accueil">
+  <header class="tete"><h1>Répète</h1><p>Pose le téléphone, recule, bouge. Les répétitions et les tours se comptent seuls.</p></header>
+  <section class="bloc" aria-labelledby="t-prog">
+    <h2 id="t-prog">Ma séance</h2>
+    <div id="programme"></div>
+    <button id="ajouter" class="large">Ajouter un exercice</button>
+  </section>
+  <section class="bloc" aria-labelledby="t-reg">
+    <h2 id="t-reg">Réglages</h2>
+    <div class="ligne"><span><b>Répéter la séance</b><small id="aide-passages"></small></span><span class="pas" data-pas="passages"><button aria-label="Moins">−</button><output id="v-passages"></output><button aria-label="Plus">+</button></span></div>
+    <fieldset data-choix="finAuto"><legend>Fermer le tour après un arrêt de</legend></fieldset>
+    <fieldset data-choix="amplitude"><legend>Amplitude demandée</legend></fieldset>
+    <fieldset data-choix="son"><legend>Son à chaque répétition</legend></fieldset>
+    <fieldset data-choix="prepa"><legend>Temps pour se placer</legend></fieldset>
+  </section>
+  <section class="bloc" aria-labelledby="t-hist"><h2 id="t-hist">Historique</h2><div id="historique"></div></section>
+  <p class="note">L'image de la caméra est analysée sur ton téléphone. Elle n'est ni enregistrée ni envoyée.<br><span id="version"></span></p>
+  <div class="barre"><button id="lancer" class="principal">Commencer la séance</button></div>
+</main>
+
+<main id="seance" hidden data-etat="pret">
+  <div class="cam">
+    <video id="video" playsinline muted autoplay></video><canvas id="dessin"></canvas>
+    <div class="jauge" aria-hidden="true"><i></i></div>
+    <p id="statut" role="status"></p>
+    <div id="decompte" hidden></div>
+    <button id="tourner" class="rond" aria-label="Changer de caméra"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5"/></svg></button>
+    <button id="quitter" class="rond" aria-label="Terminer la séance"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+  </div>
+  <div class="panneau">
+    <div class="quoi"><b id="exo"></b><span id="etape"></span></div>
+    <div class="chiffres">
+      <button id="compte" aria-label="Ajouter une répétition"><span id="reps">0</span><small id="but"></small></button>
+      <div class="temps"><div><small id="l-chrono">Tour</small><time id="chrono">0:00,0</time></div><div class="petit"><small>Total</small><time id="total">0:00</time></div></div>
+    </div>
+    <ol id="tours"></ol>
+    <div class="cmd"><button id="moins" aria-label="Retirer une répétition">−1</button><button id="action" class="principal"></button><button id="pause">Pause</button></div>
+    <button id="second"></button>
+  </div>
+</main>
+
+<main id="bilan" hidden>
+  <header class="tete"><h1 id="b-titre"></h1><p id="b-sous"></p></header>
+  <section class="bloc"><div id="b-tours"></div></section>
+  <section class="bloc"><h2>Par exercice</h2><div id="b-exos"></div></section>
+  <div class="deux"><button id="copier" class="large">Copier le bilan</button><button id="effacer" class="large">Supprimer</button></div>
+  <div class="barre"><button id="retour" class="principal">Retour à l'accueil</button></div>
+</main>
+
+<dialog id="choix"><h2>Quel exercice ?</h2><div id="grille"></div><button class="large" data-fermer>Annuler</button></dialog>
+<dialog id="souci"><h2 id="s-titre"></h2><p id="s-texte"></p><button class="principal" id="s-retry">Réessayer</button><button class="large" id="s-sans">Continuer sans caméra</button><button class="large" id="s-annuler">Annuler</button></dialog>
+<script src="moteur.js"></script>
+<script src="lib/tf.min.js" defer></script>
+<script src="vision.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>

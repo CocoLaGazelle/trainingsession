@@ -1,0 +1,13 @@
+RÉPÈTE : compteur de répétitions à la caméra, chrono et tours
+
+METTRE EN LIGNE (la caméra d'un téléphone exige une adresse en https)
+1. Sur un ordinateur, ouvre https://app.netlify.com/drop et dépose le fichier repete.zip (ou le dossier décompressé).
+2. Crée un compte gratuit pour garder le site : sans cela il est supprimé au bout d'une heure environ.
+3. Ouvre l'adresse obtenue sur ton téléphone et accepte la caméra.
+4. iPhone (Safari) : Partager, puis « Sur l'écran d'accueil ». Android (Chrome) : menu, puis « Installer l'application ».
+
+METTRE À JOUR : modifie les fichiers, change VERSION dans sw.js, puis publie sur la même adresse. Les téléphones se mettent à jour seuls.
+
+RÉGLER LA DÉTECTION : tous les seuils par exercice sont dans moteur.js, liste EXOS.
+
+COMPOSANTS : TensorFlow.js et MoveNet (Google, licence Apache 2.0), polices Barlow (licence OFL).

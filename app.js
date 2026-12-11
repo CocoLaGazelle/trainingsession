@@ -1,0 +1,250 @@
+(function () {
+  const { EXOS, Seance, N } = Moteur, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const lire = (c, d) => { try { return JSON.parse(localStorage.getItem(c)) || d; } catch (e) { return d; } };
+  const ecrire = (c, v) => { try { localStorage.setItem(c, JSON.stringify(v)); } catch (e) { } };
+  const mn = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const fin = s => { const d = Math.floor(Math.max(0, s) * 10); return Math.floor(d / 600) + ':' + String(Math.floor(d / 10) % 60).padStart(2, '0') + ',' + d % 10; };
+  const pl = (n, m) => n + ' ' + m + (n > 1 ? 's' : '');
+
+  // Pictogrammes : position de départ estompée, bout du mouvement plein. [tête x, y], tracés
+  const FIG = {
+    squat: [[34, 12, 'M34 22V46M34 46L36 62L34 78M34 28L48 34'], [66, 28, 'M68 38L58 56M58 56L78 58L74 78M70 42L88 44']],
+    fente: [[30, 12, 'M30 22V46M30 46L30 78'], [66, 20, 'M66 30V52M66 52L84 56L84 78M66 52L58 72L42 78']],
+    pompe: [[92, 34, 'M82 40L48 52L14 66M80 42L82 68'], [94, 56, 'M83 59L48 63L14 68M80 60L68 50L82 70']],
+    dips: [[28, 14, 'M28 24V54H48V78M28 28L12 38L24 50'], [84, 14, 'M84 24V54H104V78M84 28L72 46L74 66']],
+    traction: [[34, 34, 'M34 44V70L32 84M34 44L24 26L22 8M34 44L44 26L46 8M14 8H54'], [84, 12, 'M84 24V50L82 70M84 24L68 28L72 8M84 24L100 28L96 8M62 8H106']],
+    curl: [[34, 12, 'M34 22V50L34 78M34 26L36 42L44 56'], [80, 12, 'M80 22V50L80 78M80 26L82 44L94 28']],
+    developpe: [[32, 24, 'M32 34V58L26 80M32 58L38 80M32 36L18 44L18 28M32 36L46 44L46 28'], [84, 24, 'M84 34V58L78 80M84 58L90 80M84 36L72 24L72 4M84 36L96 24L96 4']],
+    abdo: [[12, 66, 'M22 70H54L74 50L86 74'], [58, 26, 'M56 36L54 70L74 50L86 74M56 42L74 48']],
+    jack: [[30, 12, 'M30 22V50L28 80M30 50L32 80M30 26L22 46M30 26L38 46'], [82, 16, 'M82 26V52L66 80M82 52L98 80M82 30L66 8M82 30L98 8']]
+  };
+  const pic = e => '<svg class="fig" viewBox="0 0 112 86" aria-hidden="true">' + FIG[e].map((f, i) => `<g class="${i ? '' : 'avant'}"><circle cx="${f[0]}" cy="${f[1]}" r="8"/><path d="${f[2]}"/></g>`).join('') + '</svg>';
+
+  /* ---------- Accueil ---------- */
+  const reg = Object.assign({ programme: [{ exo: 'squat', objectif: 15 }, { exo: 'pompe', objectif: 10 }], passages: 3, finAuto: 8, amplitude: 'normale', son: 'bip', prepa: 10, cam: 'user' }, lire('repete-reglages', {}));
+  reg.programme = reg.programme.filter(p => EXOS[p.exo]); if (!reg.programme.length) reg.programme = [{ exo: 'squat', objectif: 15 }];
+  const CHOIX = {
+    finAuto: [[5, '5 s'], [8, '8 s'], [12, '12 s'], [0, 'Manuel']], amplitude: [['souple', 'Souple'], ['normale', 'Normale'], ['stricte', 'Stricte']],
+    son: [['bip', 'Bip'], ['voix', 'Voix'], ['muet', 'Muet']], prepa: [[5, '5 s'], [10, '10 s'], [20, '20 s']]
+  };
+  let histo = lire('repete-historique', []);
+  function accueil() {
+    $('#programme').innerHTML = reg.programme.map((p, i) => `<div class="exo">${pic(p.exo)}<span class="nom"><b>${EXOS[p.exo].nom}</b><small>${EXOS[p.exo].vue}</small></span>${reg.programme.length > 1 ? `<button class="sup" data-sup="${i}" aria-label="Retirer ${EXOS[p.exo].nom}">Retirer</button>` : '<span></span>'}<span class="pas" data-i="${i}"><button aria-label="Moins">−</button><output>${p.objectif ? p.objectif + ' rép.' : 'Libre'}</output><button aria-label="Plus">+</button></span></div>`).join('');
+    $('#v-passages').textContent = reg.passages ? reg.passages + ' fois' : 'Libre';
+    $('#aide-passages').textContent = reg.passages ? pl(reg.passages * reg.programme.length, 'tour') + ' au total' : 'Tu arrêtes quand tu veux';
+    $('#historique').innerHTML = histo.length ? histo.slice(0, 30).map((h, i) => `<button data-h="${i}"><b>${new Date(h.date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</b><b>${h.tours.reduce((a, t) => a + t.reps, 0)}</b><small>${pl(h.tours.length, 'tour')} en ${mn(h.total)}, ${[...new Set(h.tours.map(t => EXOS[t.exo].nom.toLowerCase()))].join(', ')}</small></button>`).join('') : '<small>Tes séances terminées s\'afficheront ici.</small>';
+    ecrire('repete-reglages', reg);
+  }
+  for (const f of $$('[data-choix]')) {
+    const c = f.dataset.choix;
+    f.insertAdjacentHTML('beforeend', CHOIX[c].map(([v, l]) => `<label><input type="radio" name="${c}" value="${v}" ${reg[c] === v ? 'checked' : ''}><span>${l}</span></label>`).join(''));
+    f.addEventListener('change', e => { reg[c] = CHOIX[c].find(x => String(x[0]) === e.target.value)[0]; accueil(); });
+  }
+  $('#accueil').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const pas = b.parentElement.matches('.pas') && b.parentElement, d = pas && (b === pas.firstElementChild ? -1 : 1);
+    if (pas && pas.dataset.pas) reg.passages = Math.max(0, Math.min(20, reg.passages + d));
+    else if (pas) { const p = reg.programme[pas.dataset.i]; p.objectif = Math.max(0, Math.min(200, p.objectif + d)); }
+    else if (b.dataset.sup) reg.programme.splice(b.dataset.sup, 1);
+    else if (b.dataset.h) return bilan(histo[b.dataset.h]);
+    else return;
+    accueil();
+  });
+  $('#grille').innerHTML = Object.keys(EXOS).map(e => `<button data-e="${e}">${pic(e)}<span>${EXOS[e].nom}</span><small>${EXOS[e].vue}</small></button>`).join('');
+  $('#ajouter').onclick = () => $('#choix').showModal();
+  $('[data-fermer]').onclick = () => $('#choix').close();
+  $('#grille').onclick = e => { const b = e.target.closest('button'); if (b) { reg.programme.push({ exo: b.dataset.e, objectif: 10 }); $('#choix').close(); accueil(); } };
+  const montrer = id => { for (const m of ['accueil', 'seance', 'bilan']) $('#' + m).hidden = m !== id; scrollTo(0, 0); };
+
+  /* ---------- Sons ---------- */
+  let audio = null;
+  function bip(f, d = .09, q = 0, v = .35) {
+    if (!audio || reg.son === 'muet') return;
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + q;
+    o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d);
+  }
+  function dire(x) {
+    if (reg.son !== 'voix' || !window.speechSynthesis) return false;
+    speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(x)); u.lang = 'fr-FR'; u.rate = 1.15; speechSynthesis.speak(u); return true;
+  }
+  const vibre = m => { try { navigator.vibrate && navigator.vibrate(m); } catch (e) { } };
+
+  /* ---------- Séance ---------- */
+  const ecran = $('#seance'), video = $('#video'), toile = $('#dessin'), cx = toile.getContext('2d');
+  let S = null, flux = null, jeton = 0, avecCam = false, pret = false, enPause = false, decale = 0, pauseA = 0, verrou = null, vuLe = 0;
+  const tps = () => ((enPause ? pauseA : performance.now()) - decale) / 1000;
+
+  function signal(quoi, x) {
+    if (quoi === 'rep') {
+      if (!dire(x)) bip(S && S.etape.objectif && x >= S.etape.objectif ? 1320 : 880);
+      vibre(40); ecran.classList.remove('bat'); void ecran.offsetWidth; ecran.classList.add('bat');
+    }
+    if (quoi === 'tour') { bip(660, .18, .15); bip(990, .3, .33); vibre([120, 60, 120]); setTimeout(() => S && S.etat === 'repos' && dire('Tour terminé. Suivant : ' + EXOS[S.etape.exo].nom), 700); }
+    if (quoi === 'fini') { [660, 880, 1320].forEach((f, i) => bip(f, .3, .15 + i * .18)); vibre([200, 80, 200]); setTimeout(() => dire('Séance terminée'), 700); }
+  }
+
+  async function ouvrirCam() {
+    fermerCam();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw Object.assign(new Error(), { name: 'Indisponible' });
+    flux = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: reg.cam, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } } });
+    video.srcObject = flux; await video.play();
+    const sens = flux.getVideoTracks()[0].getSettings().facingMode || reg.cam;
+    ecran.classList.toggle('miroir', sens !== 'environment');
+    Vision.oublier();
+  }
+  function fermerCam() { if (flux) flux.getTracks().forEach(t => t.stop()); flux = null; video.srcObject = null; }
+  async function veille() { try { verrou = await navigator.wakeLock.request('screen'); } catch (e) { } }
+
+  function souci(e) {
+    const t = {
+      NotAllowedError: ['La caméra est bloquée', 'Autorise la caméra pour ce site dans les réglages du navigateur, puis réessaie.'],
+      NotFoundError: ['Aucune caméra trouvée', 'Cet appareil ne semble pas avoir de caméra disponible.'],
+      NotReadableError: ['Caméra déjà utilisée', 'Ferme l\'autre application qui utilise la caméra, puis réessaie.'],
+      Indisponible: ['Caméra indisponible ici', 'La caméra ne fonctionne que si l\'application est ouverte depuis une adresse en https.']
+    }[e.name] || ['Le démarrage a échoué', 'Vérifie ta connexion pour le premier lancement, puis réessaie.'];
+    $('#s-titre').textContent = t[0]; $('#s-texte').textContent = t[1] + ' Sans caméra, le chrono et les tours marchent, et tu touches le chiffre pour compter.';
+    $('#souci').showModal();
+  }
+
+  async function commencer(cam) {
+    const moi = ++jeton;
+    try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) { }
+    if (reg.son === 'voix' && window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(' '));
+    avecCam = cam; pret = false; enPause = false; decale = 0;
+    S = new Seance({ programme: reg.programme.map(p => ({ ...p })), passages: reg.passages, finAuto: reg.finAuto, amplitude: reg.amplitude }, signal);
+    ecran.classList.toggle('sans', !cam); $('#decompte').hidden = true; cx.clearRect(0, 0, toile.width, toile.height);
+    montrer('seance'); statut(cam ? 'Ouverture de la caméra…' : 'Touche le chiffre à chaque répétition'); peindre();
+    veille();
+    if (cam) try {
+      await ouvrirCam(); if (moi !== jeton) return fermerCam();
+      statut('Préparation de la détection…');
+      await Vision.charger(p => statut('Préparation de la détection… ' + Math.round(p * 100) + ' %'));
+      if (moi !== jeton) return;
+      analyser(moi);
+      await compterARebours(moi); if (moi !== jeton) return;
+    } catch (e) { if (moi !== jeton) return; console.error(e); jeton++; fermerCam(); montrer('accueil'); return souci(e); }
+    pret = true; if (cam) S.compteur.raz();
+    boucle(moi);
+  }
+  async function compterARebours(moi) {
+    const d = $('#decompte'); d.hidden = false;
+    for (let i = reg.prepa; i > 0 && moi === jeton; i--) { d.textContent = i; if (i <= 3) bip(520, .08); await new Promise(r => setTimeout(r, 1000)); }
+    d.hidden = true; if (moi === jeton) bip(1040, .35);
+  }
+  const statut = t => { const s = $('#statut'); if (s.textContent !== t) s.textContent = t; };
+
+  async function analyser(moi) {
+    let dernier = -1;
+    while (moi === jeton) {
+      if (enPause || document.hidden || !flux || video.readyState < 2 || video.currentTime === dernier) { await new Promise(r => setTimeout(r, enPause ? 120 : 8)); continue; }
+      dernier = video.currentTime;
+      const w = video.videoWidth, h = video.videoHeight, t = tps();
+      let k; try { k = await Vision.analyser(video, w, h); } catch (e) { console.error(e); await new Promise(r => setTimeout(r, 200)); continue; }
+      if (moi !== jeton) return;
+      dessiner(k, w, h);
+      const r = pret ? (enPause ? null : S.posture(t, k)) : S.compteur.maj(t, k);
+      if (r) {
+        const j = $('.jauge i'); j.style.transform = `scaleY(${r.p || 0})`; j.parentElement.classList.toggle('lu', (r.p || 0) >= S.compteur.haut);
+        if (r.visible) vuLe = performance.now();
+        statut(r.visible ? (pret ? '' : 'Je te vois, tiens-toi prêt') : 'Je ne te vois pas en entier : recule ou tourne-toi');
+      }
+      await new Promise(r => requestAnimationFrame(r));
+    }
+  }
+  const OS = [['epG', 'epD'], ['haG', 'haD'], ['epG', 'haG'], ['epD', 'haD'], ['epG', 'coG'], ['coG', 'poG'], ['epD', 'coD'], ['coD', 'poD'], ['haG', 'geG'], ['geG', 'chG'], ['haD', 'geD'], ['geD', 'chD']];
+  function dessiner(k, w, h) {
+    if (toile.width !== w || toile.height !== h) { toile.width = w; toile.height = h; }
+    cx.clearRect(0, 0, w, h); cx.lineCap = 'round'; cx.beginPath();
+    for (const [a, b] of OS) { const p = k[N[a]], q = k[N[b]]; if (p.s > .25 && q.s > .25) { cx.moveTo(p.x, p.y); cx.lineTo(q.x, q.y); } }
+    const l = Math.max(w, h) / 110; cx.lineWidth = l * 1.8; cx.strokeStyle = '#161616'; cx.stroke(); cx.lineWidth = l; cx.strokeStyle = '#fff'; cx.stroke();
+  }
+  function boucle(moi) {
+    if (moi !== jeton) return;
+    if (!enPause) S.horloge(tps());
+    if (S.etat === 'fini') return terminer();
+    peindre(); requestAnimationFrame(() => boucle(moi));
+  }
+  const met = (s, t) => { const e = $(s); if (e.textContent !== String(t)) e.textContent = t; };
+  let nTours = '';
+  function peindre() {
+    const t = tps(), e = S.etape, repos = S.etat === 'repos', d = S.tours[S.tours.length - 1];
+    if (ecran.dataset.etat !== S.etat) ecran.dataset.etat = S.etat;
+    met('#exo', (repos ? 'Suivant : ' : '') + EXOS[e.exo].nom);
+    met('#etape', 'Tour ' + (S.tours.length + 1) + (S.c.passages ? ' sur ' + S.c.passages * S.c.programme.length : ''));
+    met('#reps', S.etat === 'effort' ? S.reps : S.essai ? 1 : repos ? d.reps : 0);
+    met('#but', repos && !S.essai ? 'au dernier tour' : e.objectif ? 'sur ' + e.objectif : 'répétitions');
+    met('#l-chrono', enPause ? 'En pause' : repos ? 'Repos' : 'Tour');
+    met('#chrono', fin(repos ? S.tempsRepos(t) : S.tempsTour(t))); met('#total', mn(S.total(t)));
+    met('#action', S.etat === 'effort' ? 'Fin du tour' : 'Démarrer'); met('#pause', enPause ? 'Reprendre' : 'Pause');
+    met('#second', repos ? (S._avant ? 'Reprendre le tour précédent' : '') : S.etat === 'pret' && S.c.programme.length > 1 ? 'Passer cet exercice' : '');
+    const c = S.tours.map(x => x.reps).join() + S.tours.length;
+    if (c !== nTours) { nTours = c; $('#tours').innerHTML = S.tours.map((x, i) => `<li>${i + 1}. ${EXOS[x.exo].nom} ${x.reps} en ${mn(x.duree)}</li>`).join(''); $('#tours').scrollLeft = 1e5; }
+  }
+  const actif = f => () => { if (S && pret && !enPause) { f(tps()); } };
+  $('#lancer').onclick = () => commencer(true);
+  $('#action').onclick = actif(t => S.etat === 'effort' ? S.terminerTour(t, 'manuel') : S.demarrer(t));
+  $('#compte').onclick = actif(t => S.corriger(1, t)); $('#moins').onclick = actif(t => S.corriger(-1, t));
+  $('#second').onclick = actif(t => S.etat === 'repos' ? S.reprendre(t) : S.passer());
+  $('#pause').onclick = () => { if (!pret) return; if (enPause) { decale += performance.now() - pauseA; enPause = false; statut(''); } else { pauseA = performance.now(); enPause = true; peindre(); } };
+  $('#tourner').onclick = async () => { reg.cam = reg.cam === 'user' ? 'environment' : 'user'; ecrire('repete-reglages', reg); try { await ouvrirCam(); } catch (e) { statut('Cette caméra n\'est pas disponible'); reg.cam = reg.cam === 'user' ? 'environment' : 'user'; ouvrirCam().catch(() => { }); } };
+  $('#quitter').onclick = () => { if (!S) return; S.arreter(tps()); terminer(); };
+  function terminer() {
+    const t = S.total(tps()), s = S; jeton++; pret = false; fermerCam(); if (verrou) { verrou.release().catch(() => { }); verrou = null; }
+    const tours = s.tours.filter(x => x.reps > 0 || x.duree > 3); S = null;
+    if (!tours.length) { montrer('accueil'); return accueil(); }
+    const h = { date: Date.now(), total: t, tours }; histo.unshift(h); ecrire('repete-historique', histo); bilan(h);
+  }
+  // Retour sur l'appli : iOS coupe la caméra et relâche l'écran quand elle passe en arrière-plan
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || ecran.hidden) return; veille();
+    if (avecCam && flux && flux.getVideoTracks()[0].readyState === 'ended') ouvrirCam().catch(souci); else if (avecCam && flux) video.play().catch(() => { });
+  });
+  $('#s-retry').onclick = () => { $('#souci').close(); commencer(true); };
+  $('#s-sans').onclick = () => { $('#souci').close(); commencer(false); };
+  $('#s-annuler').onclick = () => { $('#souci').close(); montrer('accueil'); };
+
+  /* ---------- Bilan ---------- */
+  let vu = null;
+  const parExo = h => Object.entries(h.tours.reduce((a, t) => { const x = a[t.exo] = a[t.exo] || { r: 0, d: 0 }; x.r += t.reps; x.d += t.duree; return a; }, {}));
+  function bilan(h) {
+    vu = h; montrer('bilan');
+    $('#b-titre').textContent = pl(h.tours.reduce((a, t) => a + t.reps, 0), 'répétition');
+    $('#b-sous').textContent = `${pl(h.tours.length, 'tour')} en ${mn(h.total)}, dont ${mn(h.tours.reduce((a, t) => a + t.repos, 0))} de repos. ${new Date(h.date).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })}`;
+    $('#b-tours').innerHTML = h.tours.map((t, i) => `<div class="rang"><i>${i + 1}</i><span><b>${EXOS[t.exo].nom}</b><small>${mn(t.duree)}${t.repos >= 1 ? ', repos ' + mn(t.repos) + ' avant' : ''}</small></span><span class="pas" data-t="${i}"><button aria-label="Moins">−</button><output>${t.reps}</output><button aria-label="Plus">+</button></span><button class="sup" data-x="${i}" aria-label="Supprimer le tour ${i + 1}">×</button></div>`).join('');
+    $('#b-exos').innerHTML = parExo(h).map(([e, x]) => `<div class="total"><b>${EXOS[e].nom}</b><b>${x.r}</b><span>${x.r ? (x.d / x.r).toFixed(1).replace('.', ',') + ' s par rép.' : ''}</span></div>`).join('');
+  }
+  $('#b-tours').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.x) { vu.tours.splice(b.dataset.x, 1); if (!vu.tours.length) return supprimer(); }
+    else { const p = b.parentElement, t = vu.tours[p.dataset.t]; t.reps = Math.max(0, t.reps + (b === p.firstElementChild ? -1 : 1)); }
+    ecrire('repete-historique', histo); const y = scrollY; bilan(vu); scrollTo(0, y);
+  };
+  function supprimer() { histo = histo.filter(h => h !== vu); ecrire('repete-historique', histo); montrer('accueil'); accueil(); }
+  let sur = 0;
+  $('#effacer').onclick = e => { if (sur) { clearTimeout(sur); sur = 0; e.target.textContent = 'Supprimer'; supprimer(); } else { e.target.textContent = 'Confirmer ?'; sur = setTimeout(() => { sur = 0; e.target.textContent = 'Supprimer'; }, 3000); } };
+  $('#copier').onclick = async e => {
+    const x = $('#b-titre').textContent + '\n' + $('#b-sous').textContent + '\n' + vu.tours.map((t, i) => `${i + 1}. ${EXOS[t.exo].nom} : ${t.reps} en ${mn(t.duree)}`).join('\n');
+    try { await navigator.clipboard.writeText(x); e.target.textContent = 'Copié'; } catch (_) { e.target.textContent = 'Copie impossible'; }
+    setTimeout(() => { e.target.textContent = 'Copier le bilan'; }, 1800);
+  };
+  $('#retour').onclick = () => { montrer('accueil'); accueil(); };
+
+  accueil();
+
+  /* ---------- Mises à jour automatiques ---------- */
+  // Vérifie à l'ouverture, au retour sur l'appli et toutes les 5 min ; ne recharge jamais pendant une séance ou un bilan
+  const SW = navigator.serviceWorker;
+  if (SW && location.protocol !== 'file:') {
+    let neuf = false; const dejaLa = !!SW.controller;
+    const appliquer = () => { if (neuf && !$('#accueil').hidden && !$('dialog[open]')) { try { sessionStorage.setItem('repete-maj', '1'); } catch (e) { } location.reload(); } };
+    SW.addEventListener('controllerchange', () => { if (dejaLa) { neuf = true; appliquer(); } else demander(); });
+    SW.addEventListener('message', e => { if (e.data && e.data.version) { let m = ''; try { m = sessionStorage.getItem('repete-maj') ? ', mise à jour à l\'instant' : ''; sessionStorage.removeItem('repete-maj'); } catch (_) { } $('#version').textContent = 'Version ' + e.data.version + m; } });
+    const demander = () => SW.controller && SW.controller.postMessage('version');
+    demander();
+    SW.register('sw.js', { updateViaCache: 'none' }).then(g => {
+      const voir = () => { if (!document.hidden) { appliquer(); g.update().catch(() => { }); } };
+      document.addEventListener('visibilitychange', voir); setInterval(voir, 300000);
+    }).catch(() => { });
+    for (const b of ['#retour', '#s-annuler', '[data-fermer]']) $(b).addEventListener('click', () => setTimeout(appliquer, 0));
+  }
+})();
