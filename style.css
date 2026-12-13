@@ -141,3 +141,4 @@ time{font:700 min(14.5vw,9vh)/.95 BC,sans-serif;display:block;white-space:nowrap
 .quoi span{flex:none}
 @media(orientation:landscape) and (max-height:600px){.quoi b{font-size:min(24px,6.5vh)}.panneau{align-content:start;padding-top:calc(10px + env(safe-area-inset-top))}#seance .poids small{font-size:13px}}
 @media(orientation:landscape) and (max-height:600px){#reps{font-size:min(30vh,17vw)}time{font-size:min(12vh,6vw)}.petit time{font-size:min(7.5vh,3.8vw)}#second{min-height:34px}#tours{min-height:26px}.panneau{gap:3px}.principal{min-height:46px}.cmd button{min-height:46px}}
+@media(max-width:360px){.exo{grid-template-columns:48px minmax(0,1fr) auto;gap:4px 8px}.exo svg{width:48px;height:36px}.pas.charge{grid-template-columns:44px minmax(108px,auto) 44px}.pas{grid-template-columns:44px minmax(76px,auto) 44px}}
