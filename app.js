@@ -42,7 +42,7 @@
   }
   const dernier = exo => { const a = avant(exo); return a ? 'Dernière fois : ' + a.reps.join(', ') + (a.max ? ' à ' + ecrireCharge(exo, a.max) : '') : EXOS[exo].vue; };
   function accueil() {
-    $('#programme').innerHTML = reg.programme.map((p, i) => `<div class="exo">${pic(p.exo)}<span class="nom"><b>${EXOS[p.exo].nom}</b><small>${esc(dernier(p.exo))}</small></span>${reg.programme.length ? `<button class="sup" data-sup="${i}" aria-label="Retirer ${EXOS[p.exo].nom}">Retirer</button>` : '<span></span>'}<span class="pas" data-i="${i}"><button aria-label="Diminuer l'objectif de ${EXOS[p.exo].nom}">−</button><output aria-live="polite">${p.objectif ? p.objectif + ' rép.' : 'Libre'}</output><button aria-label="Augmenter l'objectif de ${EXOS[p.exo].nom}">+</button></span><span class="pas charge" data-c="${i}"><button aria-label="Diminuer la charge de ${EXOS[p.exo].nom}">−</button><output aria-live="polite">${ecrireCharge(p.exo, p.charge)}</output><button aria-label="Augmenter la charge de ${EXOS[p.exo].nom}">+</button></span></div>`).join('');
+    $('#programme').innerHTML = reg.programme.map((p, i) => `<div class="exo">${pic(p.exo)}<span class="nom"><b>${EXOS[p.exo].nom}</b><small>${esc(dernier(p.exo))}</small></span>${reg.programme.length ? `<button class="sup" data-sup="${i}" aria-label="Retirer ${EXOS[p.exo].nom}">Retirer</button>` : '<span></span>'}<span class="pas" data-i="${i}"><button aria-label="Diminuer l'objectif de ${EXOS[p.exo].nom}">−</button><button class="val" aria-label="Objectif de ${EXOS[p.exo].nom} : ${p.objectif ? p.objectif + ' répétitions' : 'libre'}. Toucher pour saisir">${p.objectif ? p.objectif + ' rép.' : 'Libre'}</button><button aria-label="Augmenter l'objectif de ${EXOS[p.exo].nom}">+</button></span><span class="pas charge" data-c="${i}"><button aria-label="Diminuer la charge de ${EXOS[p.exo].nom}">−</button><button class="val" aria-label="Charge de ${EXOS[p.exo].nom} : ${ecrireCharge(p.exo, p.charge)}. Toucher pour saisir">${ecrireCharge(p.exo, p.charge)}</button><button aria-label="Augmenter la charge de ${EXOS[p.exo].nom}">+</button></span></div>`).join('');
     if (!reg.programme.length) $('#programme').innerHTML = '<small class="vide">Aucun exercice pour l\'instant. Choisis-en un pour commencer.</small>';
     $('#ajouter').textContent = reg.programme.length ? 'Ajouter un exercice' : 'Choisir un exercice';
     $('#ajouter').classList.toggle('principal', !reg.programme.length); $('#ajouter').classList.toggle('large', !!reg.programme.length);
@@ -62,7 +62,7 @@
   let tient = null, tenu = false;
   const lacher = () => { clearTimeout(tient); tient = null; };
   $('#accueil').addEventListener('pointerdown', e => {
-    const b = e.target.closest('.pas button'); if (!b) return; tenu = false;
+    const b = e.target.closest('.pas button:not(.val)'); if (!b) return; tenu = false;
     const p = b.parentElement, i = [...document.querySelectorAll('#accueil .pas')].indexOf(p);
     let n = 0;
     const tic = () => { tenu = true; n++; const q = b.isConnected ? b : document.querySelectorAll('#accueil .pas')[i]?.children[b === p.firstElementChild ? 0 : 2]; if (q) pas(q, n > 10 ? 5 : 1); tient = setTimeout(tic, n > 10 ? 320 : 150); };
@@ -207,7 +207,7 @@
     if (ecran.dataset.etat !== S.etat) ecran.dataset.etat = S.etat;
     met('#exo', (repos ? 'Suivant : ' : '') + EXOS[e.exo].nom);
     met('#etape', 'Tour ' + (S.tours.length + 1) + (S.c.passages ? ' sur ' + S.c.passages * S.c.programme.length : ''));
-    met('#s-charge output', ecrireCharge(e.exo, e.charge || 0)); met('#l-charge', repos ? 'Charge du prochain tour' : 'Charge');
+    if (!$('#s-charge input')) met('#s-charge .val', ecrireCharge(e.exo, e.charge || 0)); met('#l-charge', repos ? 'Charge du prochain tour' : 'Charge');
     met('#reps', S.etat === 'effort' ? S.reps : S.essai ? 1 : repos ? d.reps : 0);
     met('#but', repos && !S.essai ? 'au dernier tour' : e.objectif ? 'sur ' + e.objectif : 'répétitions');
     met('#l-chrono', enPause ? 'En pause' : repos ? 'Repos' : 'Tour');
@@ -221,7 +221,7 @@
   $('#lancer').onclick = () => reg.programme.length ? commencer(true) : $('#choix').showModal();
   $('#action').onclick = actif(t => S.etat === 'effort' ? S.terminerTour(t, 'manuel') : S.demarrer(t));
   $('#s-charge').onclick = e => {
-    const b = e.target.closest('button'); if (!b || !S || S.etat === 'fini') return;
+    const b = e.target.closest('button:not(.val)'); if (!b || !S || S.etat === 'fini') return;
     const i = S.index % S.c.programme.length, o = S.c.programme[i];
     o.charge = changeCharge(o.exo, o.charge || 0, b === b.parentElement.firstElementChild ? -1 : 1);
     garderCharge(o.exo, o.charge); if (reg.programme[i] && reg.programme[i].exo === o.exo) reg.programme[i].charge = o.charge;
@@ -264,7 +264,7 @@
     vu = h; montrer('bilan');
     $('#b-titre').textContent = pl(h.tours.reduce((a, t) => a + t.reps, 0), 'répétition');
     $('#b-sous').textContent = `${pl(h.tours.length, 'tour')} en ${mn(h.total)}, dont ${mn(h.tours.reduce((a, t) => a + t.repos, 0))} de repos. ${new Date(h.date).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })}`;
-    $('#b-tours').innerHTML = h.tours.map((t, i) => `<div class="rang"><i>${i + 1}</i><span><b>${EXOS[t.exo].nom}</b><small>${mn(t.duree)}${t.repos >= 1 ? ', repos ' + mn(t.repos) + ' avant' : ''}</small></span><button class="sup" data-x="${i}" aria-label="Supprimer le tour ${i + 1}">×</button><div class="ctrl"><span class="pas" data-t="${i}"><button aria-label="Retirer une répétition au tour ${i + 1}">−</button><output>${t.reps}</output><button aria-label="Ajouter une répétition au tour ${i + 1}">+</button></span><span class="pas charge" data-k="${i}"><button aria-label="Diminuer la charge du tour ${i + 1}">−</button><output>${ecrireCharge(t.exo, t.charge || 0)}</output><button aria-label="Augmenter la charge du tour ${i + 1}">+</button></span></div></div>`).join('');
+    $('#b-tours').innerHTML = h.tours.map((t, i) => `<div class="rang"><i>${i + 1}</i><span><b>${EXOS[t.exo].nom}</b><small>${mn(t.duree)}${t.repos >= 1 ? ', repos ' + mn(t.repos) + ' avant' : ''}</small></span><button class="sup" data-x="${i}" aria-label="Supprimer le tour ${i + 1}">×</button><div class="ctrl"><span class="pas" data-t="${i}"><button aria-label="Retirer une répétition au tour ${i + 1}">−</button><button class="val" aria-label="Répétitions du tour ${i + 1} : ${t.reps}. Toucher pour saisir">${t.reps}</button><button aria-label="Ajouter une répétition au tour ${i + 1}">+</button></span><span class="pas charge" data-k="${i}"><button aria-label="Diminuer la charge du tour ${i + 1}">−</button><button class="val" aria-label="Charge du tour ${i + 1} : ${ecrireCharge(t.exo, t.charge || 0)}. Toucher pour saisir">${ecrireCharge(t.exo, t.charge || 0)}</button><button aria-label="Augmenter la charge du tour ${i + 1}">+</button></span></div></div>`).join('');
     $('#b-exos').innerHTML = parExo(h).map(([e, x]) => {
       const a = avant(e, h), dif = a && x.m && a.max ? x.m - a.max : 0;
       const ch = x.m ? `Charge max ${ecrireCharge(e, x.m)}${dif ? ` (${dif > 0 ? '+' : '−'}${String(Math.abs(dif)).replace('.', ',')} kg)` : a && a.max ? ' (comme la dernière fois)' : ''}, volume ${Math.round(x.v).toLocaleString('fr-FR')} kg` : '';
@@ -287,6 +287,36 @@
     setTimeout(() => { e.target.textContent = 'Copier le bilan'; }, 1800);
   };
   $('#retour').onclick = () => { montrer('accueil'); accueil(); };
+
+  /* ---------- Saisie manuelle : toucher une valeur ouvre un champ ---------- */
+  function cible(p) {
+    const ent = (v, max) => Math.max(0, Math.min(max, Math.round(v)));
+    const kgs = v => Math.max(0, Math.min(500, Math.round(v * 100) / 100));
+    if (p.dataset.i !== undefined) { const o = reg.programme[p.dataset.i]; return { v: o.objectif, kg: 0, set: v => { o.objectif = ent(v, 999); }, fin: accueil }; }
+    if (p.dataset.c !== undefined) { const o = reg.programme[p.dataset.c]; return { v: o.charge || 0, kg: 1, h: o.exo, set: v => { o.charge = kgs(v); garderCharge(o.exo, o.charge); }, fin: accueil }; }
+    if (p.dataset.t !== undefined) { const t = vu.tours[p.dataset.t]; return { v: t.reps, kg: 0, set: v => { t.reps = ent(v, 999); ecrire('repete-historique', histo); }, fin: () => { const y = scrollY; bilan(vu); scrollTo(0, y); } }; }
+    if (p.dataset.k !== undefined) { const t = vu.tours[p.dataset.k]; return { v: t.charge || 0, kg: 1, h: t.exo, set: v => { t.charge = kgs(v); ecrire('repete-historique', histo); if (vu === histo[0]) garderCharge(t.exo, t.charge); }, fin: () => { const y = scrollY; bilan(vu); scrollTo(0, y); } }; }
+    if (p.id === 's-charge' && S) { const i = S.index % S.c.programme.length, o = S.c.programme[i]; return { v: o.charge || 0, kg: 1, h: o.exo, set: v => { o.charge = kgs(v); garderCharge(o.exo, o.charge); if (reg.programme[i] && reg.programme[i].exo === o.exo) reg.programme[i].charge = o.charge; }, fin: () => peindre() }; }
+    return null;
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('.pas .val'); if (!b) return;
+    e.stopPropagation(); const c = cible(b.parentElement); if (!c) return;
+    const f = document.createElement('input');
+    f.type = 'text'; f.inputMode = c.kg ? 'decimal' : 'numeric'; f.enterKeyHint = 'done'; f.autocomplete = 'off';
+    f.value = c.v ? String(c.v).replace('.', ',') : ''; f.placeholder = c.kg ? (c.h && EXOS[c.h].charge === 'halteres' ? 'kg/haltère' : 'kg') : 'rép.';
+    f.setAttribute('aria-label', c.kg ? (c.h && EXOS[c.h].charge === 'halteres' ? 'Charge d\'un haltère en kg' : 'Charge en kg') : 'Nombre de répétitions');
+    b.replaceWith(f); f.focus(); f.select();
+    let fait = false;
+    const finir = ok => {
+      if (fait) return; fait = true;
+      const v = parseFloat(f.value.replace(',', '.').replace(/[^0-9.]/g, ''));
+      if (ok && (isFinite(v) || f.value.trim() === '')) c.set(isFinite(v) ? v : 0);
+      if (f.isConnected) f.replaceWith(b); c.fin();
+    };
+    f.addEventListener('keydown', k => { if (k.key === 'Enter') { k.preventDefault(); finir(true); } if (k.key === 'Escape') finir(false); });
+    f.addEventListener('blur', () => finir(true));
+  }, true);
 
   accueil();
 
