@@ -15,7 +15,7 @@
 </head>
 <body>
 <main id="accueil">
-  <header class="tete"><h1>Répétitions</h1></header>
+  <header class="tete haut"><h1>Répétitions</h1><button id="aller-profil" class="pastille">Profil<i id="p-point" hidden></i></button></header>
   <section class="bloc" aria-labelledby="t-prog">
     <h2 id="t-prog">Ma séance</h2>
     <div id="programme"></div>
@@ -49,7 +49,7 @@
     <div class="poids"><small id="l-charge">Charge</small><span class="pas" id="s-charge"><button aria-label="Diminuer la charge">−</button><button class="val" aria-label="Charge, toucher pour saisir"></button><button aria-label="Augmenter la charge">+</button></span></div>
     <div class="chiffres">
       <button id="compte" aria-label="Ajouter une répétition"><span id="reps">0</span><small id="but"></small></button>
-      <div class="temps"><div><small id="l-chrono">Tour</small><time id="chrono">0:00,0</time></div><div class="petit"><small>Total</small><time id="total">0:00</time></div></div>
+      <div class="temps"><div><small id="l-chrono">Tour</small><time id="chrono">0:00,0</time></div><div class="petit"><div><small>Total</small><time id="total">0:00</time></div><div><small>kcal</small><time id="kcal">0</time></div></div></div>
     </div>
     <ol id="tours"></ol>
     <div class="cmd"><button id="moins" aria-label="Retirer une répétition">−1</button><button id="action" class="principal"></button><button id="pause">Pause</button></div>
@@ -57,10 +57,28 @@
   </div>
 </main>
 
+<main id="profil" hidden>
+  <header class="tete haut"><h1>Profil</h1><button id="p-retour" class="pastille">Retour</button></header>
+  <section class="bloc" aria-labelledby="t-corps">
+    <h2 id="t-corps">Pour le bilan</h2>
+    <p class="aide-p">Ces informations servent à estimer les calories dépensées. Elles restent sur ton téléphone.</p>
+    <fieldset id="p-sexe"><legend>Sexe</legend>
+      <label><input type="radio" name="p-sexe" value="h"><span>Homme</span></label><label><input type="radio" name="p-sexe" value="f"><span>Femme</span></label><label><input type="radio" name="p-sexe" value=""><span>Non précisé</span></label>
+    </fieldset>
+    <div class="champs">
+      <label for="p-poids">Poids<span class="unite"><input id="p-poids" inputmode="decimal" autocomplete="off" placeholder="75"><span>kg</span></span><small class="err" id="e-poids"></small></label>
+      <label for="p-taille">Taille<span class="unite"><input id="p-taille" inputmode="numeric" autocomplete="off" placeholder="178"><span>cm</span></span><small class="err" id="e-taille"></small></label>
+      <label for="p-naissance">Année de naissance<span class="unite"><input id="p-naissance" inputmode="numeric" autocomplete="off" placeholder="2000"></span><small class="err" id="e-naissance"></small></label>
+    </div>
+    <p id="p-etat" class="etat" role="status"></p>
+  </section>
+  <div class="barre"><button id="p-ok" class="principal">Enregistrer</button></div>
+</main>
+
 <main id="bilan" hidden>
   <header class="tete"><h1 id="b-titre"></h1><p id="b-sous"></p></header>
   <section class="bloc"><div id="b-tours"></div></section>
-  <section class="bloc"><h2>Par exercice</h2><div id="b-exos"></div></section>
+  <section class="bloc"><h2>Par exercice</h2><div id="b-exos"></div><small class="aide-kcal" id="b-kcal"></small></section>
   <div class="deux"><button id="copier" class="large">Copier le bilan</button><button id="effacer" class="large">Supprimer</button></div>
   <div class="barre"><button id="retour" class="principal">Retour à l'accueil</button></div>
 </main>

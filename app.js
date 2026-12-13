@@ -1,5 +1,5 @@
 (function () {
-  const { EXOS, Seance, N, CHARGES, ecrireCharge } = Moteur, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const { EXOS, Seance, N, CHARGES, ecrireCharge, kcal, kcalTour, MET_REPOS } = Moteur, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const lire = (c, d) => { try { return JSON.parse(localStorage.getItem(c)) || d; } catch (e) { return d; } };
   const ecrire = (c, v) => { try { localStorage.setItem(c, JSON.stringify(v)); } catch (e) { } };
   const mn = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -30,6 +30,20 @@
     son: [['bip', 'Bip'], ['voix', 'Voix'], ['muet', 'Muet']], prepa: [[5, '5 s'], [10, '10 s'], [20, '20 s']]
   };
   let histo = lire('repete-historique', []);
+  /* ---------- Profil ---------- */
+  // Calories : MET × dépense de repos par heure. Profil complet : repos selon Mifflin-St Jeor ; sinon 1 kcal par kg et par heure.
+  reg.profil = Object.assign({ sexe: '', naissance: '', taille: '', poids: reg.poids || '' }, reg.profil); delete reg.poids;
+  const pf = reg.profil, age = () => pf.naissance ? new Date().getFullYear() - pf.naissance : 0;
+  const complet = () => !!(pf.poids && pf.taille && pf.naissance);
+  function facteur() {
+    if (!complet()) return +pf.poids || 70;
+    return (10 * pf.poids + 6.25 * pf.taille - 5 * age() + ({ h: 5, f: -161 }[pf.sexe] ?? -78)) / 24;
+  }
+  const nb = v => String(v).replace('.', ',');
+  function baseTexte() {
+    if (!pf.poids) return 'pour 70 kg par défaut (profil à remplir)';
+    return 'pour ' + [nb(pf.poids) + ' kg', pf.taille && nb(pf.taille) + ' cm', pf.naissance && age() + ' ans', { h: 'homme', f: 'femme' }[pf.sexe]].filter(Boolean).join(', ');
+  }
   const charges = lire('repete-charges', {});
   const garderCharge = (exo, v) => { charges[exo] = v; ecrire('repete-charges', charges); };
   const changeCharge = (exo, v, d) => Math.max(0, Math.min(500, Math.round((v + d * CHARGES[EXOS[exo].charge].pas) * 100) / 100));
@@ -49,7 +63,7 @@
     $('#lancer').textContent = reg.programme.length ? 'Commencer la séance' : 'Choisir un exercice';
     $('#v-passages').textContent = reg.passages ? pl(reg.passages, 'série') : 'Libre';
     $('#aide-passages').textContent = !reg.programme.length ? '' : reg.passages ? pl(reg.passages * reg.programme.length, 'tour') + ' au total' : 'Sans limite, tu arrêtes quand tu veux';
-    $('#historique').innerHTML = histo.length ? histo.slice(0, 30).map((h, i) => `<button data-h="${i}"><b>${new Date(h.date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: new Date(h.date).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })}</b><b>${h.tours.reduce((a, t) => a + t.reps, 0)}</b><small>${pl(h.tours.length, 'tour')} en ${mn(h.total)}, ${[...new Set(h.tours.map(t => EXOS[t.exo].nom.toLowerCase()))].join(', ')}</small></button>`).join('') : '<small>Tes séances terminées s\'afficheront ici.</small>';
+    $('#historique').innerHTML = histo.length ? histo.slice(0, 30).map((h, i) => `<button data-h="${i}"><b>${new Date(h.date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: new Date(h.date).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })}</b><b>${h.tours.reduce((a, t) => a + t.reps, 0)}</b><small>${pl(h.tours.length, 'tour')} en ${mn(h.total)}, ≈ ${Math.round(h.tours.reduce((a, t) => a + kcalTour(t, h.facteur || h.poids || facteur()), 0))} kcal, ${[...new Set(h.tours.map(t => EXOS[t.exo].nom.toLowerCase()))].join(', ')}</small></button>`).join('') : '<small>Tes séances terminées s\'afficheront ici.</small>';
     $('#aide-amp').textContent = { souple: 'Souple : une répétition compte même si tu ne vas pas tout à fait au bout.', normale: 'Normale : il faut faire l\'essentiel du mouvement.', stricte: 'Stricte : il faut aller au bout du mouvement à chaque fois.' }[reg.amplitude];
     const { programme, ...rest } = reg; ecrire('repete-reglages', rest);
   }
@@ -88,7 +102,7 @@
   $('#ajouter').onclick = () => $('#choix').showModal();
   $('[data-fermer]').onclick = () => $('#choix').close();
   $('#grille').onclick = e => { const b = e.target.closest('button'); if (b) { reg.programme.push({ exo: b.dataset.e, objectif: 10, charge: charges[b.dataset.e] || 0 }); $('#choix').close(); accueil(); } };
-  const montrer = id => { for (const m of ['accueil', 'seance', 'bilan']) $('#' + m).hidden = m !== id; scrollTo(0, 0); };
+  const montrer = id => { for (const m of ['accueil', 'seance', 'bilan', 'profil']) $('#' + m).hidden = m !== id; scrollTo(0, 0); };
 
   /* ---------- Sons ---------- */
   let audio = null;
@@ -211,11 +225,16 @@
     met('#reps', S.etat === 'effort' ? S.reps : S.essai ? 1 : repos ? d.reps : 0);
     met('#but', repos && !S.essai ? 'au dernier tour' : e.objectif ? 'sur ' + e.objectif : 'répétitions');
     met('#l-chrono', enPause ? 'En pause' : repos ? 'Repos' : 'Tour');
-    met('#chrono', fin(repos ? S.tempsRepos(t) : S.tempsTour(t))); met('#total', mn(S.total(t)));
+    met('#chrono', fin(repos ? S.tempsRepos(t) : S.tempsTour(t))); met('#total', mn(S.total(t))); met('#kcal', Math.round(kcalLive(t)));
     met('#action', S.etat === 'effort' ? 'Fin du tour' : 'Démarrer'); met('#pause', enPause ? 'Reprendre' : 'Pause');
     met('#second', repos ? (S._avant ? 'Reprendre le tour précédent' : '') : S.etat === 'pret' && S.c.programme.length > 1 ? 'Passer cet exercice' : '');
     const c = S.tours.map(x => x.reps).join() + S.tours.length;
     if (c !== nTours) { nTours = c; $('#tours').innerHTML = S.tours.map((x, i) => `<li>${i + 1}. ${EXOS[x.exo].nom} ${x.reps}${x.charge ? ' × ' + esc(ecrireCharge(x.exo, x.charge)) : ''}</li>`).join(''); $('#tours').scrollLeft = 1e5; }
+  }
+  // Calories depuis le début : tours terminés + tour ou repos en cours
+  function kcalLive(t) {
+    const p = facteur();
+    return S.tours.reduce((a, x) => a + kcalTour(x, p), 0) + kcal(EXOS[S.etape.exo].met, p, S.tempsTour(t)) + kcal(MET_REPOS, p, S.etat === 'repos' ? S.tempsRepos(t) : 0);
   }
   const actif = f => () => { if (S && pret && !enPause) { f(tps()); } };
   $('#lancer').onclick = () => reg.programme.length ? commencer(true) : $('#choix').showModal();
@@ -246,7 +265,7 @@
     const t = S.total(tps()), s = S; jeton++; pret = false; fermerCam(); if (verrou) { verrou.release().catch(() => { }); verrou = null; }
     const tours = s.tours.filter(x => x.reps > 0 || x.duree > 3); S = null;
     if (!tours.length) { montrer('accueil'); return accueil(); }
-    const h = { date: Date.now(), total: t, tours }; histo.unshift(h); ecrire('repete-historique', histo); bilan(h);
+    const h = { date: Date.now(), total: t, tours, facteur: facteur(), base: baseTexte() }; histo.unshift(h); ecrire('repete-historique', histo); bilan(h);
   }
   // Retour sur l'appli : iOS coupe la caméra et relâche l'écran quand elle passe en arrière-plan
   document.addEventListener('visibilitychange', () => {
@@ -259,17 +278,19 @@
 
   /* ---------- Bilan ---------- */
   let vu = null;
-  const parExo = h => Object.entries(h.tours.reduce((a, t) => { const x = a[t.exo] = a[t.exo] || { r: 0, d: 0, m: 0, v: 0 }; x.r += t.reps; x.d += t.duree; x.m = Math.max(x.m, t.charge || 0); x.v += t.reps * (t.charge || 0) * (EXOS[t.exo].charge === 'halteres' ? 2 : 1); return a; }, {}));
+  const parExo = h => Object.entries(h.tours.reduce((a, t) => { const x = a[t.exo] = a[t.exo] || { r: 0, d: 0, m: 0, v: 0 }; x.r += t.reps; x.d += t.duree; x.m = Math.max(x.m, t.charge || 0); x.k = (x.k || 0) + kcalTour(t, h.facteur || h.poids || facteur()); x.v += t.reps * (t.charge || 0) * (EXOS[t.exo].charge === 'halteres' ? 2 : 1); return a; }, {}));
   function bilan(h) {
     vu = h; montrer('bilan');
     $('#b-titre').textContent = pl(h.tours.reduce((a, t) => a + t.reps, 0), 'répétition');
-    $('#b-sous').textContent = `${pl(h.tours.length, 'tour')} en ${mn(h.total)}, dont ${mn(h.tours.reduce((a, t) => a + t.repos, 0))} de repos. ${new Date(h.date).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })}`;
-    $('#b-tours').innerHTML = h.tours.map((t, i) => `<div class="rang"><i>${i + 1}</i><span><b>${EXOS[t.exo].nom}</b><small>${mn(t.duree)}${t.repos >= 1 ? ', repos ' + mn(t.repos) + ' avant' : ''}</small></span><button class="sup" data-x="${i}" aria-label="Supprimer le tour ${i + 1}">×</button><div class="ctrl"><span class="pas" data-t="${i}"><button aria-label="Retirer une répétition au tour ${i + 1}">−</button><button class="val" aria-label="Répétitions du tour ${i + 1} : ${t.reps}. Toucher pour saisir">${t.reps}</button><button aria-label="Ajouter une répétition au tour ${i + 1}">+</button></span><span class="pas charge" data-k="${i}"><button aria-label="Diminuer la charge du tour ${i + 1}">−</button><button class="val" aria-label="Charge du tour ${i + 1} : ${ecrireCharge(t.exo, t.charge || 0)}. Toucher pour saisir">${ecrireCharge(t.exo, t.charge || 0)}</button><button aria-label="Augmenter la charge du tour ${i + 1}">+</button></span></div></div>`).join('');
+    const P = h.facteur || h.poids || facteur(), K = h.tours.reduce((a, t) => a + kcalTour(t, P), 0);
+    $('#b-sous').textContent = `Environ ${Math.round(K)} kcal. ${pl(h.tours.length, 'tour')} en ${mn(h.total)}, dont ${mn(h.tours.reduce((a, t) => a + t.repos, 0))} de repos. ${new Date(h.date).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })}`;
+    $('#b-tours').innerHTML = h.tours.map((t, i) => `<div class="rang"><i>${i + 1}</i><span><b>${EXOS[t.exo].nom}</b><small>${mn(t.duree)}${t.repos >= 1 ? ', repos ' + mn(t.repos) + ' avant' : ''}, ≈ ${Math.round(kcalTour(t, P))} kcal</small></span><button class="sup" data-x="${i}" aria-label="Supprimer le tour ${i + 1}">×</button><div class="ctrl"><span class="pas" data-t="${i}"><button aria-label="Retirer une répétition au tour ${i + 1}">−</button><button class="val" aria-label="Répétitions du tour ${i + 1} : ${t.reps}. Toucher pour saisir">${t.reps}</button><button aria-label="Ajouter une répétition au tour ${i + 1}">+</button></span><span class="pas charge" data-k="${i}"><button aria-label="Diminuer la charge du tour ${i + 1}">−</button><button class="val" aria-label="Charge du tour ${i + 1} : ${ecrireCharge(t.exo, t.charge || 0)}. Toucher pour saisir">${ecrireCharge(t.exo, t.charge || 0)}</button><button aria-label="Augmenter la charge du tour ${i + 1}">+</button></span></div></div>`).join('');
     $('#b-exos').innerHTML = parExo(h).map(([e, x]) => {
       const a = avant(e, h), dif = a && x.m && a.max ? x.m - a.max : 0;
-      const ch = x.m ? `Charge max ${ecrireCharge(e, x.m)}${dif ? ` (${dif > 0 ? '+' : '−'}${String(Math.abs(dif)).replace('.', ',')} kg)` : a && a.max ? ' (comme la dernière fois)' : ''}, volume ${Math.round(x.v).toLocaleString('fr-FR')} kg` : '';
+      const ch = `≈ ${Math.round(x.k)} kcal` + (x.m ? '. ' : '') + (x.m ? `Charge max ${ecrireCharge(e, x.m)}${dif ? ` (${dif > 0 ? '+' : '−'}${String(Math.abs(dif)).replace('.', ',')} kg)` : a && a.max ? ' (comme la dernière fois)' : ''}, volume ${Math.round(x.v).toLocaleString('fr-FR')} kg` : '');
       return `<div class="total"><b>${EXOS[e].nom}</b><b>${x.r}</b><span>${x.r && x.d / x.r >= .5 ? (x.d / x.r).toFixed(1).replace('.', ',') + ' s par rép.' : ''}</span>${ch ? `<small>${esc(ch)}</small>` : ''}</div>`;
     }).join('');
+    $('#b-kcal').textContent = `Calories estimées ${h.base || (h.poids ? 'pour ' + String(h.poids).replace('.', ',') + ' kg' : baseTexte())}, d'après le Compendium of Physical Activities 2024. L'écart réel peut dépasser 30 %.`;
   }
   $('#b-tours').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -287,6 +308,32 @@
     setTimeout(() => { e.target.textContent = 'Copier le bilan'; }, 1800);
   };
   $('#retour').onclick = () => { montrer('accueil'); accueil(); };
+
+  const CH = { poids: [30, 250, 'Entre 30 et 250 kg'], taille: [120, 230, 'Entre 120 et 230 cm'], naissance: [new Date().getFullYear() - 100, new Date().getFullYear() - 12, 'Année entre ' + (new Date().getFullYear() - 100) + ' et ' + (new Date().getFullYear() - 12)] };
+  function profil() {
+    for (const k in CH) { $('#p-' + k).value = pf[k] ? nb(pf[k]) : ''; $('#e-' + k).textContent = ''; $('#p-' + k).removeAttribute('aria-invalid'); }
+    for (const i of $$('[name=p-sexe]')) i.checked = i.value === pf.sexe;
+    etatProfil(); montrer('profil');
+  }
+  function etatProfil() {
+    $('#p-etat').textContent = complet() ? `Estimation ajustée à ton profil : environ ${Math.round(facteur() * 24)} kcal par jour au repos.` : 'Remplis poids, taille et année de naissance pour une estimation plus juste. Sans poids, le calcul se base sur 70 kg.';
+    $('#p-point').hidden = complet();
+    $('#aller-profil').setAttribute('aria-label', complet() ? 'Profil' : 'Profil, à compléter');
+  }
+  function lireChamp(k) {
+    const f = $('#p-' + k), t = f.value.trim(), v = parseFloat(t.replace(',', '.')), [a, b, msg] = CH[k];
+    const ok = t === '' || (isFinite(v) && v >= a && v <= b);
+    $('#e-' + k).textContent = ok ? '' : msg; ok ? f.removeAttribute('aria-invalid') : f.setAttribute('aria-invalid', 'true');
+    if (ok) pf[k] = t === '' ? '' : (k === 'poids' ? Math.round(v * 10) / 10 : Math.round(v));
+    return ok;
+  }
+  for (const k in CH) $('#p-' + k).addEventListener('change', () => { if (lireChamp(k)) { ecrireReg(); etatProfil(); } });
+  $('#p-sexe').addEventListener('change', e => { pf.sexe = e.target.value; ecrireReg(); etatProfil(); });
+  const ecrireReg = () => { const { programme, ...rest } = reg; ecrire('repete-reglages', rest); };
+  const quitterProfil = () => { if (Object.keys(CH).every(lireChamp)) { ecrireReg(); montrer('accueil'); accueil(); } else $('[aria-invalid]').focus(); };
+  $('#aller-profil').onclick = profil; $('#p-retour').onclick = quitterProfil; $('#p-ok').onclick = quitterProfil;
+  for (const k in CH) $('#p-' + k).addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+  etatProfil();
 
   /* ---------- Saisie manuelle : toucher une valeur ouvre un champ ---------- */
   function cible(p) {

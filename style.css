@@ -148,3 +148,20 @@ time{font:700 min(14.5vw,9vh)/.95 BC,sans-serif;display:block;white-space:nowrap
 .pas input{font:700 16px/1 B,sans-serif;width:100%;min-height:40px;border:2px solid currentColor;border-radius:8px;background:var(--fond);color:var(--encre);text-align:center;padding:0 4px}
 #seance .pas input{background:#fff;color:#161616;border-color:#fff}
 #seance .pas .val{font-size:18px}
+
+/* Version 12 : calories et profil */
+.haut{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.pastille{position:relative;border:2px solid var(--noir);border-radius:24px;padding:4px 18px;color:var(--noir);background:none}
+.pastille i{position:absolute;top:-4px;right:-4px;width:14px;height:14px;border-radius:50%;background:var(--rouge);border:2px solid var(--jaune)}
+.aide-p{color:var(--doux);margin-bottom:18px}
+.champs{display:grid;gap:16px;margin-bottom:18px}
+.champs label{display:grid;gap:6px;font-weight:700}
+.unite{display:flex;align-items:center;gap:10px;font-weight:500}
+.unite input{font:500 16px B,sans-serif;width:9em;min-height:48px;border:2px solid var(--trait);border-radius:10px;padding:0 12px;background:var(--fond);color:var(--encre)}
+.unite input:focus-visible{outline:3px solid var(--bleu);outline-offset:1px;border-color:var(--encre)}
+.unite input[aria-invalid]{border-color:var(--rouge)}
+.err{color:var(--rouge);font-weight:700}.err:empty{display:none}
+.etat{background:var(--champ);border-radius:10px;padding:12px 14px;margin-bottom:120px}
+#profil fieldset{margin-bottom:18px}
+.petit{display:flex;gap:22px}
+.aide-kcal{margin-top:12px}

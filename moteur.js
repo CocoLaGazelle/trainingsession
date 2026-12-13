@@ -47,20 +47,20 @@
     return Math.max(h === null ? 0 : 1 - entre(h, .3, .82), a === null ? 0 : 1 - entre(a, 85, 155));
   }
   const EXOS = {
-    squat: { charge: 'corps', nom: 'Squats', vue: 'De face ou de profil', min: .6, f: (k, m, dt) => { const v = moyenne(cuisse(k)); return v === null ? null : Math.max(entre(v, .05, .65), descente(k, m, dt)); } },
-    fente: { charge: 'corps', nom: 'Fentes', vue: 'De profil', min: .6, f: (k, m, dt) => { const v = maxi(cuisse(k)); return v === null ? null : Math.max(entre(v, .08, .7), descente(k, m, dt)); } },
-    pompe: { charge: 'corps', nom: 'Pompes', vue: 'De profil, téléphone au sol', min: .5, f: k => { const v = ponderee(cotes(k, [0, 1, 2], (e, c, p) => p.y < e.y ? null : angle(e, c, p))); return v === null ? null : 1 - entre(v, 85, 160); } },
+    squat: { met: 6.5, charge: 'corps', nom: 'Squats', vue: 'De face ou de profil', min: .6, f: (k, m, dt) => { const v = moyenne(cuisse(k)); return v === null ? null : Math.max(entre(v, .05, .65), descente(k, m, dt)); } },
+    fente: { met: 6.5, charge: 'corps', nom: 'Fentes', vue: 'De profil', min: .6, f: (k, m, dt) => { const v = maxi(cuisse(k)); return v === null ? null : Math.max(entre(v, .08, .7), descente(k, m, dt)); } },
+    pompe: { met: 7.5, charge: 'corps', nom: 'Pompes', vue: 'De profil, téléphone au sol', min: .5, f: k => { const v = ponderee(cotes(k, [0, 1, 2], (e, c, p) => p.y < e.y ? null : angle(e, c, p))); return v === null ? null : 1 - entre(v, 85, 160); } },
     // Machine type Hammer Strength : départ coudes pliés, bout bras tendus vers le bas
-    dips: { charge: 'machine', nom: 'Dips assis (machine)', vue: 'De profil, bras visible', min: .6, f: k => { const v = ponderee(cotes(k, [0, 1, 2], (e, c, p) => p.y < e.y ? null : angle(e, c, p))); return v === null ? null : entre(v, 88, 155); } },
+    dips: { met: 5, charge: 'machine', nom: 'Dips assis (machine)', vue: 'De profil, bras visible', min: .6, f: k => { const v = ponderee(cotes(k, [0, 1, 2], (e, c, p) => p.y < e.y ? null : angle(e, c, p))); return v === null ? null : entre(v, 88, 155); } },
     // Allongé sur le banc : départ bras tendus vers le haut, bout charge à la poitrine.
     // Deux mesures, on garde la plus nette : hauteur du poignet au-dessus de l'épaule, et pli du coude (vue de profil)
-    couche: { charge: 'barre', nom: 'Développé couché (barre)', vue: 'De profil, téléphone à hauteur du banc', min: .7, f: couche },
-    coucheH: { charge: 'halteres', nom: 'Développé couché (haltères)', vue: 'De profil, téléphone à hauteur du banc', min: .7, f: couche },
-    traction: { charge: 'corps', nom: 'Tractions', vue: 'De face ou de dos', min: .7, f: k => { const v = moyenne(levee(k)); return v === null || v < -.15 ? null : 1 - entre(v, .25, .9); } },
-    curl: { charge: 'halteres', nom: 'Curls biceps', vue: 'De profil ou de face', min: .6, f: k => { const v = cotes(k, [0, 1, 2], (e, c, p) => c.y < e.y ? null : angle(e, c, p)); return v.length ? 1 - entre(Math.min(...v.map(a => a.v)), 60, 150) : null; } },
-    developpe: { charge: 'halteres', nom: 'Développé épaules', vue: 'De face', min: .6, f: k => { const v = moyenne(levee(k)); return v === null ? null : entre(v, .3, .88); } },
-    abdo: { charge: 'corps', nom: 'Relevés de buste', vue: 'De profil, téléphone au sol', min: .6, flottant: true, f: k => { const v = meilleur(cotes(k, [0, 3, 4], (e, h, g) => angle(e, h, g))); return v === null ? null : (118 - v) / 53; } },
-    jack: { charge: 'corps', nom: 'Jumping jacks', vue: 'De face', min: .35, f: k => { const v = moyenne(levee(k)); return v === null ? null : entre(v, -.65, .6); } }
+    couche: { met: 5, charge: 'barre', nom: 'Développé couché (barre)', vue: 'De profil, téléphone à hauteur du banc', min: .7, f: couche },
+    coucheH: { met: 5, charge: 'halteres', nom: 'Développé couché (haltères)', vue: 'De profil, téléphone à hauteur du banc', min: .7, f: couche },
+    traction: { met: 7.5, charge: 'corps', nom: 'Tractions', vue: 'De face ou de dos', min: .7, f: k => { const v = moyenne(levee(k)); return v === null || v < -.15 ? null : 1 - entre(v, .25, .9); } },
+    curl: { met: 5, charge: 'halteres', nom: 'Curls biceps', vue: 'De profil ou de face', min: .6, f: k => { const v = cotes(k, [0, 1, 2], (e, c, p) => c.y < e.y ? null : angle(e, c, p)); return v.length ? 1 - entre(Math.min(...v.map(a => a.v)), 60, 150) : null; } },
+    developpe: { met: 5, charge: 'halteres', nom: 'Développé épaules', vue: 'De face', min: .6, f: k => { const v = moyenne(levee(k)); return v === null ? null : entre(v, .3, .88); } },
+    abdo: { met: 3.8, charge: 'corps', nom: 'Relevés de buste', vue: 'De profil, téléphone au sol', min: .6, flottant: true, f: k => { const v = meilleur(cotes(k, [0, 3, 4], (e, h, g) => angle(e, h, g))); return v === null ? null : (118 - v) / 53; } },
+    jack: { met: 7.5, charge: 'corps', nom: 'Jumping jacks', vue: 'De face', min: .35, f: k => { const v = moyenne(levee(k)); return v === null ? null : entre(v, -.65, .6); } }
   };
   // Charges : pas d'incrément et façon d'écrire (haltères : poids d'un haltère ; poids du corps : lest ajouté)
   const CHARGES = { barre: { pas: 2.5 }, machine: { pas: 2.5 }, halteres: { pas: 1 }, corps: { pas: 2.5 } };
@@ -71,6 +71,11 @@
     if (!v) return 'Sans charge';
     return t === 'halteres' ? '2 × ' + kg(v) : kg(v);
   }
+  /* Dépense estimée : 1 MET ≈ 1 kcal par kg et par heure.
+     Effort : valeurs du Compendium of Physical Activities 2024 (02020, 02022, 02052, 02057). Repos entre séries : 1,5 MET. */
+  const MET_REPOS = 1.5;
+  const kcal = (met, poids, s) => met * poids * s / 3600;
+  const kcalTour = (t, poids) => kcal(EXOS[t.exo].met, poids, t.duree) + kcal(MET_REPOS, poids, t.repos || 0);
   const AMPLITUDES = { souple: .5, normale: .66, stricte: .85 };
 
   class Compteur {
@@ -177,5 +182,5 @@
     tempsRepos(t) { return this.etat === 'repos' ? t - this.fin : 0; }
     total(t) { return this.t0 === null ? 0 : (this.etat === 'fini' && this.fin !== null ? this.fin : t) - this.t0; }
   }
-  G.Moteur = { CHARGES, ecrireCharge, EXOS, Compteur, Seance, N, AMPLITUDES };
+  G.Moteur = { kcal, kcalTour, MET_REPOS, CHARGES, ecrireCharge, EXOS, Compteur, Seance, N, AMPLITUDES };
 })(typeof window !== 'undefined' ? window : globalThis);
