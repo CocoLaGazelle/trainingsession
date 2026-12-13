@@ -121,3 +121,23 @@ time{font:700 min(14.5vw,9vh)/.95 BC,sans-serif;display:block;white-space:nowrap
 #decompte small{font:700 17px/1.3 B,sans-serif;text-align:center;background:#000b;border-radius:8px;padding:8px 14px;max-width:30em}
 #decompte{align-items:center;justify-items:center}
 .cam:has(#decompte:not([hidden])) #statut{display:none}
+
+/* Version 9 : charges */
+.exo{grid-template-columns:72px minmax(0,1fr) auto}
+.exo svg{grid-row:span 3}
+.exo .pas.charge{grid-column:2/4}
+.pas.charge{grid-template-columns:48px minmax(132px,auto) 48px}
+.poids{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#seance .poids small{font-weight:700;font-size:15px}
+#seance .pas{background:color-mix(in srgb,var(--t) 16%,transparent)}
+#seance .pas output{font-size:18px}
+#seance .pas button{min-height:44px}
+.rang{grid-template-columns:34px minmax(0,1fr) 44px;row-gap:8px}
+.rang .ctrl{grid-column:2/4;display:flex;flex-wrap:wrap;gap:8px}
+.rang .pas.charge{grid-template-columns:44px minmax(120px,auto) 44px}
+.total small{grid-column:1/4;margin-top:-10px}
+@media(orientation:landscape) and (max-height:600px){.poids{gap:8px}#seance .pas button{min-height:40px}}
+.quoi b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.quoi span{flex:none}
+@media(orientation:landscape) and (max-height:600px){.quoi b{font-size:min(24px,6.5vh)}.panneau{align-content:start;padding-top:calc(10px + env(safe-area-inset-top))}#seance .poids small{font-size:13px}}
+@media(orientation:landscape) and (max-height:600px){#reps{font-size:min(30vh,17vw)}time{font-size:min(12vh,6vw)}.petit time{font-size:min(7.5vh,3.8vw)}#second{min-height:34px}#tours{min-height:26px}.panneau{gap:3px}.principal{min-height:46px}.cmd button{min-height:46px}}

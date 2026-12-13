@@ -47,21 +47,30 @@
     return Math.max(h === null ? 0 : 1 - entre(h, .3, .82), a === null ? 0 : 1 - entre(a, 85, 155));
   }
   const EXOS = {
-    squat: { nom: 'Squats', vue: 'De face ou de profil', min: .6, f: (k, m, dt) => { const v = moyenne(cuisse(k)); return v === null ? null : Math.max(entre(v, .05, .65), descente(k, m, dt)); } },
-    fente: { nom: 'Fentes', vue: 'De profil', min: .6, f: (k, m, dt) => { const v = maxi(cuisse(k)); return v === null ? null : Math.max(entre(v, .08, .7), descente(k, m, dt)); } },
-    pompe: { nom: 'Pompes', vue: 'De profil, téléphone au sol', min: .5, f: k => { const v = ponderee(cotes(k, [0, 1, 2], (e, c, p) => p.y < e.y ? null : angle(e, c, p))); return v === null ? null : 1 - entre(v, 85, 160); } },
+    squat: { charge: 'corps', nom: 'Squats', vue: 'De face ou de profil', min: .6, f: (k, m, dt) => { const v = moyenne(cuisse(k)); return v === null ? null : Math.max(entre(v, .05, .65), descente(k, m, dt)); } },
+    fente: { charge: 'corps', nom: 'Fentes', vue: 'De profil', min: .6, f: (k, m, dt) => { const v = maxi(cuisse(k)); return v === null ? null : Math.max(entre(v, .08, .7), descente(k, m, dt)); } },
+    pompe: { charge: 'corps', nom: 'Pompes', vue: 'De profil, téléphone au sol', min: .5, f: k => { const v = ponderee(cotes(k, [0, 1, 2], (e, c, p) => p.y < e.y ? null : angle(e, c, p))); return v === null ? null : 1 - entre(v, 85, 160); } },
     // Machine type Hammer Strength : départ coudes pliés, bout bras tendus vers le bas
-    dips: { nom: 'Dips assis (machine)', vue: 'De profil, bras visible', min: .6, f: k => { const v = ponderee(cotes(k, [0, 1, 2], (e, c, p) => p.y < e.y ? null : angle(e, c, p))); return v === null ? null : entre(v, 88, 155); } },
+    dips: { charge: 'machine', nom: 'Dips assis (machine)', vue: 'De profil, bras visible', min: .6, f: k => { const v = ponderee(cotes(k, [0, 1, 2], (e, c, p) => p.y < e.y ? null : angle(e, c, p))); return v === null ? null : entre(v, 88, 155); } },
     // Allongé sur le banc : départ bras tendus vers le haut, bout charge à la poitrine.
     // Deux mesures, on garde la plus nette : hauteur du poignet au-dessus de l'épaule, et pli du coude (vue de profil)
-    couche: { nom: 'Développé couché (barre)', vue: 'De profil, téléphone à hauteur du banc', min: .7, f: couche },
-    coucheH: { nom: 'Développé couché (haltères)', vue: 'De profil, téléphone à hauteur du banc', min: .7, f: couche },
-    traction: { nom: 'Tractions', vue: 'De face ou de dos', min: .7, f: k => { const v = moyenne(levee(k)); return v === null || v < -.15 ? null : 1 - entre(v, .25, .9); } },
-    curl: { nom: 'Curls biceps', vue: 'De profil ou de face', min: .6, f: k => { const v = cotes(k, [0, 1, 2], (e, c, p) => c.y < e.y ? null : angle(e, c, p)); return v.length ? 1 - entre(Math.min(...v.map(a => a.v)), 60, 150) : null; } },
-    developpe: { nom: 'Développé épaules', vue: 'De face', min: .6, f: k => { const v = moyenne(levee(k)); return v === null ? null : entre(v, .3, .88); } },
-    abdo: { nom: 'Relevés de buste', vue: 'De profil, téléphone au sol', min: .6, flottant: true, f: k => { const v = meilleur(cotes(k, [0, 3, 4], (e, h, g) => angle(e, h, g))); return v === null ? null : (118 - v) / 53; } },
-    jack: { nom: 'Jumping jacks', vue: 'De face', min: .35, f: k => { const v = moyenne(levee(k)); return v === null ? null : entre(v, -.65, .6); } }
+    couche: { charge: 'barre', nom: 'Développé couché (barre)', vue: 'De profil, téléphone à hauteur du banc', min: .7, f: couche },
+    coucheH: { charge: 'halteres', nom: 'Développé couché (haltères)', vue: 'De profil, téléphone à hauteur du banc', min: .7, f: couche },
+    traction: { charge: 'corps', nom: 'Tractions', vue: 'De face ou de dos', min: .7, f: k => { const v = moyenne(levee(k)); return v === null || v < -.15 ? null : 1 - entre(v, .25, .9); } },
+    curl: { charge: 'halteres', nom: 'Curls biceps', vue: 'De profil ou de face', min: .6, f: k => { const v = cotes(k, [0, 1, 2], (e, c, p) => c.y < e.y ? null : angle(e, c, p)); return v.length ? 1 - entre(Math.min(...v.map(a => a.v)), 60, 150) : null; } },
+    developpe: { charge: 'halteres', nom: 'Développé épaules', vue: 'De face', min: .6, f: k => { const v = moyenne(levee(k)); return v === null ? null : entre(v, .3, .88); } },
+    abdo: { charge: 'corps', nom: 'Relevés de buste', vue: 'De profil, téléphone au sol', min: .6, flottant: true, f: k => { const v = meilleur(cotes(k, [0, 3, 4], (e, h, g) => angle(e, h, g))); return v === null ? null : (118 - v) / 53; } },
+    jack: { charge: 'corps', nom: 'Jumping jacks', vue: 'De face', min: .35, f: k => { const v = moyenne(levee(k)); return v === null ? null : entre(v, -.65, .6); } }
   };
+  // Charges : pas d'incrément et façon d'écrire (haltères : poids d'un haltère ; poids du corps : lest ajouté)
+  const CHARGES = { barre: { pas: 2.5 }, machine: { pas: 2.5 }, halteres: { pas: 1 }, corps: { pas: 2.5 } };
+  const kg = v => String(Math.round(v * 100) / 100).replace('.', ',') + ' kg';
+  function ecrireCharge(exo, v) {
+    const t = EXOS[exo].charge;
+    if (t === 'corps') return v ? 'PdC + ' + kg(v) : 'Poids du corps';
+    if (!v) return 'Sans charge';
+    return t === 'halteres' ? '2 × ' + kg(v) : kg(v);
+  }
   const AMPLITUDES = { souple: .5, normale: .66, stricte: .85 };
 
   class Compteur {
@@ -143,7 +152,7 @@
     }
     terminerTour(t, cause) {
       if (this.etat !== 'effort') return;
-      this.tours.push({ exo: this.etape.exo, objectif: this.etape.objectif, reps: this.reps, duree: t - this.debut, repos: this.fin === null ? 0 : this.debut - this.fin });
+      this.tours.push({ exo: this.etape.exo, objectif: this.etape.objectif, charge: this.etape.charge || 0, reps: this.reps, duree: t - this.debut, repos: this.fin === null ? 0 : this.debut - this.fin });
       this._avant = { debut: this.debut, fin: this.fin, index: this.index, derniereRep: this.derniereRep };
       this.fin = t; this.etat = 'repos'; this.essai = null; this.index++; this.verrou = t + 2.5;
       if (this.c.passages && this.index >= this.c.passages * this.c.programme.length) { this.etat = 'fini'; this.signal('fini'); return; }
@@ -168,5 +177,5 @@
     tempsRepos(t) { return this.etat === 'repos' ? t - this.fin : 0; }
     total(t) { return this.t0 === null ? 0 : (this.etat === 'fini' && this.fin !== null ? this.fin : t) - this.t0; }
   }
-  G.Moteur = { EXOS, Compteur, Seance, N, AMPLITUDES };
+  G.Moteur = { CHARGES, ecrireCharge, EXOS, Compteur, Seance, N, AMPLITUDES };
 })(typeof window !== 'undefined' ? window : globalThis);
