@@ -24,8 +24,9 @@
   const pic = e => '<svg class="fig" viewBox="0 0 112 86" aria-hidden="true">' + FIG[e].map((f, i) => `<g class="${i ? '' : 'avant'}"><circle cx="${f[0]}" cy="${f[1]}" r="8"/><path d="${f[2]}"/></g>`).join('') + '</svg>';
 
   /* ---------- Accueil ---------- */
-  const reg = Object.assign({ passages: 3, finAuto: 8, amplitude: 'normale', son: 'bip', prepa: 10, cam: 'user' }, lire('repete-reglages', {}), { programme: [] });
+  const reg = Object.assign({ passages: 3, repos: 90, finAuto: 8, amplitude: 'normale', son: 'bip', prepa: 10, cam: 'user' }, lire('repete-reglages', {}), { programme: [] });
   const CHOIX = {
+    repos: [[60, '1:00'], [90, '1:30'], [120, '2:00'], [150, '2:30'], [0, 'Libre']],
     finAuto: [[5, '5 s'], [8, '8 s'], [12, '12 s'], [0, 'Manuel']], amplitude: [['souple', 'Souple'], ['normale', 'Normale'], ['stricte', 'Stricte']],
     son: [['bip', 'Bip'], ['voix', 'Voix'], ['muet', 'Muet']], prepa: [[5, '5 s'], [10, '10 s'], [20, '20 s']]
   };
@@ -64,6 +65,7 @@
     $('#v-passages').textContent = reg.passages ? pl(reg.passages, 'série') : 'Libre';
     $('#aide-passages').textContent = !reg.programme.length ? '' : reg.passages ? pl(reg.passages * reg.programme.length, 'tour') + ' au total' : 'Sans limite, tu arrêtes quand tu veux';
     $('#historique').innerHTML = histo.length ? histo.slice(0, 30).map((h, i) => `<button data-h="${i}"><b>${new Date(h.date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: new Date(h.date).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })}</b><b>${h.tours.reduce((a, t) => a + t.reps, 0)}</b><small>${pl(h.tours.length, 'tour')} en ${mn(h.total)}, ≈ ${Math.round(h.tours.reduce((a, t) => a + kcalTour(t, h.facteur || h.poids || facteur()), 0))} kcal, ${[...new Set(h.tours.map(t => EXOS[t.exo].nom.toLowerCase()))].join(', ')}</small></button>`).join('') : '<small>Tes séances terminées s\'afficheront ici.</small>';
+    $('#aide-repos').textContent = reg.repos ? 'Le tour suivant démarre seul à la fin du repos. L\'écran clignote 5 secondes avant. Pause arrête le décompte.' : 'Tu relances toi-même chaque tour.';
     $('#aide-amp').textContent = { souple: 'Souple : une répétition compte même si tu ne vas pas tout à fait au bout.', normale: 'Normale : il faut faire l\'essentiel du mouvement.', stricte: 'Stricte : il faut aller au bout du mouvement à chaque fois.' }[reg.amplitude];
     const { programme, ...rest } = reg; ecrire('repete-reglages', rest);
   }
@@ -129,6 +131,7 @@
       if (reg.son !== 'voix') annonce(pl(x, 'répétition'));
       vibre(40); ecran.classList.remove('bat'); void ecran.offsetWidth; ecran.classList.add('bat');
     }
+    if (quoi === 'debut' && S && S.tours.length) { bip(1040, .35); vibre(150); if (!dire('C\'est reparti')) annonce('C\'est reparti'); }
     if (quoi === 'tour') { bip(660, .18, .15); bip(990, .3, .33); vibre([120, 60, 120]); annonce('Tour terminé, repos'); setTimeout(() => S && S.etat === 'repos' && dire('Tour terminé. Suivant : ' + EXOS[S.etape.exo].nom), 700); }
     if (quoi === 'fini') { [660, 880, 1320].forEach((f, i) => bip(f, .3, .15 + i * .18)); vibre([200, 80, 200]); setTimeout(() => dire('Séance terminée'), 700); }
   }
@@ -161,7 +164,7 @@
     try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) { }
     if (reg.son === 'voix' && window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(' '));
     avecCam = cam; pret = false; enPause = false; decale = 0;
-    S = new Seance({ programme: reg.programme.map(p => ({ ...p, charge: p.charge || 0 })), passages: reg.passages, finAuto: reg.finAuto, amplitude: reg.amplitude }, signal);
+    S = new Seance({ programme: reg.programme.map(p => ({ ...p, charge: p.charge || 0 })), passages: reg.passages, repos: reg.repos, finAuto: reg.finAuto, amplitude: reg.amplitude }, signal);
     ecran.classList.toggle('sans', !cam); $('#compte').setAttribute('aria-label', cam ? 'Ajouter une répétition (appui long)' : 'Ajouter une répétition'); $('#decompte').hidden = true; cx.clearRect(0, 0, toile.width, toile.height);
     montrer('seance'); statut(cam ? 'Ouverture de la caméra…' : 'Touche le chiffre à chaque répétition'); peindre();
     veille();
@@ -178,7 +181,7 @@
   }
   async function compterARebours(moi) {
     const d = $('#decompte'); d.hidden = false;
-    for (let i = reg.prepa; i > 0 && moi === jeton; i--) { d.innerHTML = `${i}<small>Téléphone à 2 ou 3 m, ${esc(EXOS[S.etape.exo].vue.toLowerCase())}, corps entier visible</small>`; if (i <= 3) bip(520, .08); await new Promise(r => setTimeout(r, 1000)); }
+    for (let i = reg.prepa; i > 0 && moi === jeton; i--) { d.innerHTML = `${i}<small>Téléphone à 2 ou 3 m, ${esc(EXOS[S.etape.exo].vue.toLowerCase())}. Si tout ton corps n'entre pas, garde au moins le muscle travaillé bien visible</small>`; if (i <= 3) bip(520, .08); await new Promise(r => setTimeout(r, 1000)); }
     d.hidden = true; if (moi === jeton) bip(1040, .35);
   }
   const statut = t => { const s = $('#statut'); if (s.textContent !== t) s.textContent = t; };
@@ -196,7 +199,7 @@
       if (r) {
         const j = $('.jauge i'); j.style.transform = `scaleY(${r.p || 0})`; j.parentElement.classList.toggle('lu', (r.p || 0) >= S.compteur.haut);
         if (r.visible) vuLe = performance.now();
-        statut(r.visible ? (pret ? (S.etat === 'pret' && !S.essai ? 'Fais 2 répétitions pour lancer le tour' : '') : 'Je te vois, tiens-toi prêt') : 'Je ne te vois pas en entier : recule ou tourne-toi');
+        statut(r.visible ? (pret ? (S.etat === 'pret' && !S.essai ? 'Fais 2 répétitions pour lancer le tour' : '') : 'Je te vois, tiens-toi prêt') : 'Je ne vois pas le mouvement : montre le muscle qui travaille');
       }
       await new Promise(r => requestAnimationFrame(r));
     }
@@ -208,10 +211,20 @@
     for (const [a, b] of OS) { const p = k[N[a]], q = k[N[b]]; if (p.s > .25 && q.s > .25) { cx.moveTo(p.x, p.y); cx.lineTo(q.x, q.y); } }
     const l = Math.max(w, h) / 110; cx.lineWidth = l * 1.8; cx.strokeStyle = '#161616'; cx.stroke(); cx.lineWidth = l; cx.strokeStyle = '#fff'; cx.stroke();
   }
+  let dernierBip = null;
   function boucle(moi) {
     if (moi !== jeton) return;
-    if (!enPause) S.horloge(tps());
+    const t = tps();
+    if (!enPause) S.horloge(t);
     if (S.etat === 'fini') return terminer();
+    // Repos minuté : alerte dans les 5 dernières secondes, puis départ automatique (sauf en pause)
+    const reste = S.etat === 'repos' && S.c.repos ? S.c.repos - S.tempsRepos(t) : null;
+    ecran.classList.toggle('alerte', reste !== null && reste <= 5 && !enPause);
+    if (reste !== null && !enPause) {
+      const s = Math.ceil(reste);
+      if (s <= 5 && s >= 1 && s !== dernierBip) { dernierBip = s; bip(s <= 3 ? 740 : 620, .1); if (s === 5) { vibre(60); annonce('Reprise dans 5 secondes'); } }
+      if (reste <= 0) { dernierBip = null; S.demarrer(S.fin + S.c.repos); }
+    }
     peindre(); requestAnimationFrame(() => boucle(moi));
   }
   const met = (s, t) => { const e = $(s); if (e.textContent !== String(t)) e.textContent = t; };
@@ -221,12 +234,13 @@
     if (ecran.dataset.etat !== S.etat) ecran.dataset.etat = S.etat;
     met('#exo', (repos ? 'Suivant : ' : '') + EXOS[e.exo].nom);
     met('#etape', 'Tour ' + (S.tours.length + 1) + (S.c.passages ? ' sur ' + S.c.passages * S.c.programme.length : ''));
-    if (!$('#s-charge input')) met('#s-charge .val', ecrireCharge(e.exo, e.charge || 0)); met('#l-charge', repos ? 'Charge du prochain tour' : 'Charge');
+    if (!$('#s-charge input')) met('#s-charge .val', ecrireCharge(e.exo, e.charge || 0)); met('#l-charge', repos ? 'Charge suivante' : 'Charge');
     met('#reps', S.etat === 'effort' ? S.reps : S.essai ? 1 : repos ? d.reps : 0);
     met('#but', repos && !S.essai ? 'au dernier tour' : e.objectif ? 'sur ' + e.objectif : 'répétitions');
+    const minute = repos && S.c.repos;
     met('#l-chrono', enPause ? 'En pause' : repos ? 'Repos' : 'Tour');
-    met('#chrono', fin(repos ? S.tempsRepos(t) : S.tempsTour(t))); met('#total', mn(S.total(t))); met('#kcal', Math.round(kcalLive(t)));
-    met('#action', S.etat === 'effort' ? 'Fin du tour' : 'Démarrer'); met('#pause', enPause ? 'Reprendre' : 'Pause');
+    $('#chrono').setAttribute('aria-label', minute ? 'Reprise dans' : ''); met('#chrono', fin(repos ? (minute ? Math.max(0, S.c.repos - S.tempsRepos(t)) + .099 : S.tempsRepos(t)) : S.tempsTour(t))); met('#total', mn(S.total(t))); met('#kcal', Math.round(kcalLive(t)));
+    met('#action', S.etat === 'effort' ? 'Fin du tour' : repos && S.c.repos ? 'Démarrer maintenant' : 'Démarrer'); met('#pause', enPause ? 'Reprendre' : 'Pause');
     met('#second', repos ? (S._avant ? 'Reprendre le tour précédent' : '') : S.etat === 'pret' && S.c.programme.length > 1 ? 'Passer cet exercice' : '');
     const c = S.tours.map(x => x.reps).join() + S.tours.length;
     if (c !== nTours) { nTours = c; $('#tours').innerHTML = S.tours.map((x, i) => `<li>${i + 1}. ${EXOS[x.exo].nom} ${x.reps}${x.charge ? ' × ' + esc(ecrireCharge(x.exo, x.charge)) : ''}</li>`).join(''); $('#tours').scrollLeft = 1e5; }

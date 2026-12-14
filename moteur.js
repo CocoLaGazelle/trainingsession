@@ -76,16 +76,87 @@
   const MET_REPOS = 1.5;
   const kcal = (met, poids, s) => met * poids * s / 3600;
   const kcalTour = (t, poids) => kcal(EXOS[t.exo].met, poids, t.duree) + kcal(MET_REPOS, poids, t.repos || 0);
+  /* ---------- Mesures de secours, quand le corps n'est vu qu'en partie ----------
+     Chacune renvoie {v, ech} : une valeur qui varie avec le mouvement, et l'échelle sous laquelle une variation n'est que du bruit.
+     L'amplitude se calibre seule sur le mouvement de la personne. */
+  const vis = (k, i) => k[i].s >= .3;
+  const angleMesure = (a, b, c) => k => {
+    const r = cotes(k, [a, b, c], (p, q, s) => angle(p, q, s)); const v = ponderee(r);
+    return v === null ? null : { v, ech: 32 };
+  };
+  // Hauteur moyenne des points visibles, rapportée à la taille d'un segment du corps visible
+  const SEG = [[5, 7], [6, 8], [7, 9], [8, 10], [11, 13], [12, 14], [13, 15], [14, 16], [5, 6], [11, 12], [5, 11], [6, 12]];
+  function echelle(k) {
+    const l = SEG.filter(([a, b]) => vis(k, a) && vis(k, b)).map(([a, b]) => dist(k[a], k[b])).sort((a, b) => a - b);
+    return l.length ? l[l.length >> 1] : null;
+  }
+  const hauteur = (pts, x) => k => {
+    const p = pts.filter(i => vis(k, i)); if (!p.length) return null;
+    const e = echelle(k); if (!e) return null;
+    return { v: -p.reduce((a, i) => a + (x ? Math.abs(k[i].x - (k[5].x + k[6].x) / 2) : k[i].y), 0) / p.length, ech: e * .4 };
+  };
+  // ep, co, po, ha, ge, ch (côtés 0 = gauche)
+  const coude = angleMesure(0, 1, 2), genou = angleMesure(3, 4, 5), hanche = angleMesure(0, 3, 4), aisselle = angleMesure(3, 0, 1);
+  const SECOURS = {
+    squat: [genou, hanche, hauteur([11, 12]), hauteur([5, 6]), hauteur([0])],
+    fente: [genou, hauteur([11, 12]), hauteur([5, 6]), hauteur([0])],
+    pompe: [coude, hauteur([5, 6]), hauteur([0])],
+    dips: [coude, hauteur([9, 10])],
+    couche: [coude, hauteur([9, 10]), hauteur([7, 8])],
+    coucheH: [coude, hauteur([9, 10]), hauteur([7, 8])],
+    traction: [coude, hauteur([0]), hauteur([5, 6])],
+    curl: [coude, hauteur([9, 10])],
+    developpe: [coude, hauteur([9, 10]), hauteur([7, 8])],
+    abdo: [hanche, hauteur([0]), hauteur([5, 6])],
+    jack: [aisselle, hauteur([9, 10]), hauteur([7, 8]), hauteur([15, 16], true)]
+  };
+
+  // Une mesure suivie seule : calibrage de l'amplitude et passage d'un bout à l'autre
+  class Canal {
+    constructor(f) { this.f = f; this.raz(); }
+    raz() { this.v = null; this.bas = null; this.haut = null; this.ech = null; this.etat = null; this.depart = null; this.t = null; this.vu = -9; this.debut = null; }
+    maj(t, k) {
+      const m = this.f(k);
+      if (!m) { if (t - this.vu > 1) this.raz(); return null; }
+      const dt = this.t === null ? 0 : t - this.t; this.t = t;
+      if (this.v === null) { this.v = this.bas = this.haut = m.v; this.ech = m.ech; this.debut = t; }
+      this.vu = t;
+      this.v += (m.v - this.v) * (1 - Math.exp(-dt / .08));
+      this.ech += (m.ech - this.ech) * (1 - Math.exp(-dt / 1));
+      // Les bouts s'oublient lentement : après une pause, il faut de nouveau bouger franchement
+      const oubli = 1 - Math.exp(-dt / 7);
+      this.bas = this.v < this.bas ? this.v : this.bas + (this.v - this.bas) * oubli;
+      this.haut = this.v > this.haut ? this.v : this.haut + (this.v - this.haut) * oubli;
+      const ampl = this.haut - this.bas;
+      if (ampl < this.ech) { this.etat = null; return { p: null, rep: false }; }
+      const p = (this.v - this.bas) / ampl, cote = p < .28 ? 'b' : p > .72 ? 'h' : null;
+      let rep = false;
+      if (cote) {
+        // L'amplitude vient d'apparaître : on est au bout opposé au départ
+        if (this.etat === null) { this.etat = cote; this.depart = cote === 'b' ? 'h' : 'b'; }
+        else if (cote !== this.etat) { rep = cote === this.depart; this.etat = cote; }
+      }
+      return { p: this.depart === 'h' ? 1 - p : p, rep };
+    }
+  }
+
   const AMPLITUDES = { souple: .5, normale: .66, stricte: .85 };
 
   class Compteur {
-    constructor(exo, amplitude) { this.exo = EXOS[exo]; this.haut = AMPLITUDES[amplitude] || .66; this.bas = .3; this.raz(); }
-    raz() { this.p = null; this.t = null; this.phase = '?'; this.depart = null; this.vu = -9; this.derniere = -9; this.m = {}; this.min = 9; this.max = -9; }
+    constructor(exo, amplitude) { this.exo = EXOS[exo]; this.canaux = (SECOURS[exo] || []).map(f => new Canal(f)); this.haut = AMPLITUDES[amplitude] || .66; this.bas = .3; this.raz(); }
+    raz() { this.p = null; this.t = null; this.phase = '?'; this.depart = null; this.vu = -9; this.derniere = -9; this.m = {}; this.min = 9; this.max = -9; this.reps = []; this.cov = 0; this.tc = undefined; if (this.canaux) for (const c of this.canaux) c.raz(); }
     // Renvoie {p, visible, rep, depart}
     maj(t, k) {
       const b = k ? this.exo.f(k, this.m, this.t === null ? 0 : t - this.t) : null;
+      // Les mesures de secours tournent toujours, pour être prêtes ; elles ne comptent que si le corps entier n'est pas lisible
+      const sec = k ? this.canaux.map(c => c.maj(t, k)) : [];
+      // Part du temps récent où la mesure principale est lisible (moyenne sur ~3 s)
+      const dtc = this.tc === undefined ? 0 : t - this.tc; this.tc = t;
+      this.cov = (this.cov ?? 0) + ((b === null ? 0 : 1) - (this.cov ?? 0)) * (1 - Math.exp(-dtc / 3));
       if (b === null) {
         if (t - this.vu > .8) { this.p = null; this.phase = '?'; this.min = 9; this.max = -9; this.m = {}; }
+        const r = this.secours(t, sec);
+        if (r) return r;
         return { p: this.p === null ? null : borne(this.p), visible: t - this.vu < .8, rep: false };
       }
       const dt = this.t === null ? 1 : t - this.t;
@@ -105,7 +176,29 @@
         if (this.phase === 'bout' && t - this.derniere >= this.exo.min) { rep = true; this.derniere = t; }
         this.phase = 'depart'; this.depart = t;
       } else if (this.p >= this.haut && this.phase === 'depart') this.phase = 'bout';
+      if (rep) this.note(t);
       return { p: borne(this.p), visible: true, rep, depart };
+    }
+    // Période des dernières répétitions, pour ne pas compter deux fois le même mouvement vu par deux mesures
+    note(t) { this.reps.push(t); if (this.reps.length > 6) this.reps.shift(); }
+    periode() {
+      const d = []; for (let i = 1; i < this.reps.length; i++) d.push(this.reps[i] - this.reps[i - 1]);
+      return d.length ? d.sort((a, b) => a - b)[d.length >> 1] : 0;
+    }
+    secours(t, sec) {
+      // La mesure principale reste lisible presque tout le temps : ses brefs décrochages ne justifient pas un relais,
+      // qui se décalerait d'une demi-répétition et compterait deux fois
+      if (this.cov > .8) return { p: this.p === null ? null : borne(this.p), visible: true, rep: false, depart: this.depart };
+      const ok = sec.map((r, i) => r && r.p !== null ? i : -1).filter(i => i >= 0);
+      if (!ok.length) return sec.some(Boolean) ? { p: null, visible: true, rep: false, depart: this.depart } : null;
+      const i = ok[0], r = sec[i];
+      let rep = false;
+      if (sec.some((x, j) => x && x.rep && ok.includes(j))) {
+        const ecart = Math.max(this.exo.min, .6 * Math.min(this.periode() || 0, 4));
+        if (t - this.derniere >= ecart) { rep = true; this.derniere = t; this.note(t); }
+      }
+      if (r.p !== null && r.p < .28) this.depart = t;
+      return { p: r.p, visible: true, rep, depart: this.depart, partiel: true };
     }
   }
 
