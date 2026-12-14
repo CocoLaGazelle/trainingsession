@@ -252,7 +252,7 @@
   // Calories depuis le début : tours terminés + tour ou repos en cours
   function kcalLive(t) {
     const p = facteur();
-    return S.tours.reduce((a, x) => a + kcalTour(x, p), 0) + kcal(EXOS[S.etape.exo].met, p, S.tempsTour(t)) + kcal(MET_REPOS, p, S.etat === 'repos' ? S.tempsRepos(t) : 0);
+    return S.tours.reduce((a, x) => a + kcalTour(x, p), 0) + kcal(EXOS[S.etape.exo].met, p, S.tempsTour(t)) + kcal(MET_REPOS, p, S.etat === 'repos' ? S.tempsRepos(t) : S.etat === 'effort' && S.fin !== null ? S.debut - S.fin : 0);
   }
   const actif = f => () => { if (S && pret && !enPause) { f(tps()); } };
   $('#lancer').onclick = () => reg.programme.length ? commencer(true) : $('#choix').showModal();
@@ -308,22 +308,30 @@
   /* ---------- Bilan ---------- */
   let vu = null;
   const parExo = h => Object.entries(h.tours.reduce((a, t) => { const x = a[t.exo] = a[t.exo] || { r: 0, d: 0, m: 0, v: 0 }; x.r += t.reps; x.d += t.duree; x.m = Math.max(x.m, t.charge || 0); x.k = (x.k || 0) + kcalTour(t, h.facteur || h.poids || facteur()); x.v += t.reps * (t.charge || 0) * (EXOS[t.exo].charge === 'halteres' ? 2 : 1); return a; }, {}));
+  // Calories : une décimale sous 10, entier au-delà
+  const fk = v => (v < 9.95 ? v.toFixed(1).replace('.', ',') : String(Math.round(v))) + ' kcal';
+  let ouverts = new Set();
   function bilan(h) {
+    if (h !== vu) ouverts = new Set();
     vu = h; montrer('bilan');
     $('#b-titre').textContent = pl(h.tours.reduce((a, t) => a + t.reps, 0), 'répétition');
     const P = h.facteur || h.poids || facteur(), K = h.tours.reduce((a, t) => a + kcalTour(t, P), 0);
-    $('#b-sous').textContent = `Environ ${Math.round(K)} kcal. ${pl(h.tours.length, 'tour')} en ${mn(h.total)}, dont ${mn(h.tours.reduce((a, t) => a + t.repos, 0))} de repos. ${new Date(h.date).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })}`;
-    $('#b-tours').innerHTML = h.tours.map((t, i) => `<div class="rang"><i>${i + 1}</i><span><b>${EXOS[t.exo].nom}</b><small>${mn(t.duree)}${t.repos >= 1 ? ', repos ' + mn(t.repos) + ' avant' : ''}, ≈ ${Math.round(kcalTour(t, P))} kcal</small></span><button class="sup" data-x="${i}" aria-label="Supprimer le tour ${i + 1}">×</button><div class="ctrl"><span class="pas" data-t="${i}"><button aria-label="Retirer une répétition au tour ${i + 1}">−</button><button class="val" aria-label="Répétitions du tour ${i + 1} : ${t.reps}. Toucher pour saisir">${t.reps}</button><button aria-label="Ajouter une répétition au tour ${i + 1}">+</button></span><span class="pas charge" data-k="${i}"><button aria-label="Diminuer la charge du tour ${i + 1}">−</button><button class="val" aria-label="Charge du tour ${i + 1} : ${ecrireCharge(t.exo, t.charge || 0)}. Toucher pour saisir">${ecrireCharge(t.exo, t.charge || 0)}</button><button aria-label="Augmenter la charge du tour ${i + 1}">+</button></span></div></div>`).join('');
+    const eff = h.tours.reduce((a, t) => a + t.duree, 0), rep = h.tours.reduce((a, t) => a + t.repos, 0);
+    const vol = h.tours.reduce((a, t) => a + t.reps * (t.charge || 0) * (EXOS[t.exo].charge === 'halteres' ? 2 : 1), 0);
+    $('#b-sous').textContent = `${pl(h.tours.length, 'série')}, ${new Date(h.date).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })}`;
+    $('#b-stats').innerHTML = [['Calories', '≈ ' + fk(K)], ['Durée', mn(h.total)], ['Effort', mn(eff)], ['Repos', mn(rep)]].concat(vol ? [['Volume', Math.round(vol).toLocaleString('fr-FR') + ' kg']] : []).map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+    $('#b-tours').innerHTML = h.tours.map((t, i) => `<div class="rang"><i>${i + 1}</i><span><b>${EXOS[t.exo].nom}</b><small>${t.reps} rép.${t.charge ? ' à ' + esc(ecrireCharge(t.exo, t.charge)) : ''} · ${mn(t.duree)}${t.repos >= 1 ? ' · repos ' + mn(t.repos) + ' avant' : ''} · ≈ ${fk(kcalTour(t, P))}</small></span><button class="modif" data-m="${i}" aria-expanded="${ouverts.has(i)}" aria-controls="ctrl-${i}">${ouverts.has(i) ? 'Fermer' : 'Modifier'}</button><div class="ctrl" id="ctrl-${i}" ${ouverts.has(i) ? '' : 'hidden'}><span class="pas" data-t="${i}"><button aria-label="Retirer une répétition au tour ${i + 1}">−</button><button class="val" aria-label="Répétitions du tour ${i + 1} : ${t.reps}. Toucher pour saisir">${t.reps}</button><button aria-label="Ajouter une répétition au tour ${i + 1}">+</button></span><span class="pas charge" data-k="${i}"><button aria-label="Diminuer la charge du tour ${i + 1}">−</button><button class="val" aria-label="Charge du tour ${i + 1} : ${ecrireCharge(t.exo, t.charge || 0)}. Toucher pour saisir">${ecrireCharge(t.exo, t.charge || 0)}</button><button aria-label="Augmenter la charge du tour ${i + 1}">+</button></span><button class="supp" data-x="${i}">Supprimer cette série</button></div></div>`).join('');
     $('#b-exos').innerHTML = parExo(h).map(([e, x]) => {
       const a = avant(e, h), dif = a && x.m && a.max ? x.m - a.max : 0;
-      const ch = `≈ ${Math.round(x.k)} kcal` + (x.m ? '. ' : '') + (x.m ? `Charge max ${ecrireCharge(e, x.m)}${dif ? ` (${dif > 0 ? '+' : '−'}${String(Math.abs(dif)).replace('.', ',')} kg)` : a && a.max ? ' (comme la dernière fois)' : ''}, volume ${Math.round(x.v).toLocaleString('fr-FR')} kg` : '');
-      return `<div class="total"><b>${EXOS[e].nom}</b><b>${x.r}</b><span>${x.r && x.d / x.r >= .5 ? (x.d / x.r).toFixed(1).replace('.', ',') + ' s par rép.' : ''}</span>${ch ? `<small>${esc(ch)}</small>` : ''}</div>`;
+      const ch = `≈ ${fk(x.k)}` + (x.m ? '. ' : '') + (x.m ? `Charge max ${ecrireCharge(e, x.m)}${dif ? ` (${dif > 0 ? '+' : '−'}${String(Math.abs(dif)).replace('.', ',')} kg)` : a && a.max ? ' (comme la dernière fois)' : ''}, volume ${Math.round(x.v).toLocaleString('fr-FR')} kg` : '');
+      return `<div class="total"><b>${EXOS[e].nom}</b><b>${x.r}</b><span>${x.r && x.d / x.r >= .5 ? (x.d / x.r).toFixed(1).replace('.', ',') + ' s/rép.' : ''}</span>${ch ? `<small>${esc(ch)}</small>` : ''}</div>`;
     }).join('');
-    $('#b-kcal').textContent = `Calories estimées ${h.base || (h.poids ? 'pour ' + String(h.poids).replace('.', ',') + ' kg' : baseTexte())}, d'après le Compendium of Physical Activities 2024. L'écart réel peut dépasser 30 %.`;
+    $('#b-kcal').textContent = `Estimation ${h.base || (h.poids ? 'pour ' + String(h.poids).replace('.', ',') + ' kg' : baseTexte())}. Chaque série compte à l'intensité de son exercice (Compendium of Physical Activities 2024), le repos entre les séries compte comme une récupération légère. La charge soulevée et la dépense après la séance ne sont pas prises en compte, et corriger les répétitions ne change pas les calories, qui dépendent du temps. L'écart réel peut dépasser 30 %.`;
   }
   $('#b-tours').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.x) { vu.tours.splice(b.dataset.x, 1); if (!vu.tours.length) return supprimer(); }
+    if (b.dataset.m) { const i = +b.dataset.m; ouverts.has(i) ? ouverts.delete(i) : ouverts.add(i); const y = scrollY; bilan(vu); scrollTo(0, y); $(`[data-m="${i}"]`).focus(); return; }
+    if (b.dataset.x) { ouverts = new Set(); vu.tours.splice(b.dataset.x, 1); if (!vu.tours.length) return supprimer(); }
     else if (b.parentElement.dataset.k) { const t = vu.tours[b.parentElement.dataset.k]; t.charge = changeCharge(t.exo, t.charge || 0, b === b.parentElement.firstElementChild ? -1 : 1); }
     else { const p = b.parentElement, t = vu.tours[p.dataset.t]; t.reps = Math.max(0, t.reps + (b === p.firstElementChild ? -1 : 1)); }
     ecrire('repete-historique', histo); const y = scrollY; bilan(vu); scrollTo(0, y);
@@ -332,7 +340,7 @@
   let sur = 0;
   $('#effacer').onclick = e => { if (sur) { clearTimeout(sur); sur = 0; e.target.textContent = 'Supprimer'; supprimer(); } else { e.target.textContent = 'Confirmer ?'; sur = setTimeout(() => { sur = 0; e.target.textContent = 'Supprimer'; }, 3000); } };
   $('#copier').onclick = async e => {
-    const x = $('#b-titre').textContent + '\n' + $('#b-sous').textContent + '\n' + vu.tours.map((t, i) => `${i + 1}. ${EXOS[t.exo].nom} : ${t.reps}${t.charge ? ' à ' + ecrireCharge(t.exo, t.charge) : ''} en ${mn(t.duree)}`).join('\n');
+    const x = $('#b-titre').textContent + '\n' + $('#b-sous').textContent + '\n' + [...$$('#b-stats div')].map(d => d.firstChild.textContent + ' : ' + d.lastChild.textContent).join(', ') + '\n' + vu.tours.map((t, i) => `${i + 1}. ${EXOS[t.exo].nom} : ${t.reps}${t.charge ? ' à ' + ecrireCharge(t.exo, t.charge) : ''} en ${mn(t.duree)}`).join('\n');
     try { await navigator.clipboard.writeText(x); e.target.textContent = 'Copié'; } catch (_) { e.target.textContent = 'Copie impossible'; }
     setTimeout(() => { e.target.textContent = 'Copier le bilan'; }, 1800);
   };

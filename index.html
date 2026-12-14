@@ -81,9 +81,12 @@
 </main>
 
 <main id="bilan" hidden>
-  <header class="tete"><h1 id="b-titre"></h1><p id="b-sous"></p></header>
-  <section class="bloc"><div id="b-tours"></div></section>
-  <section class="bloc"><h2>Par exercice</h2><div id="b-exos"></div><small class="aide-kcal" id="b-kcal"></small></section>
+  <header class="tete"><h1 id="b-titre"></h1><p id="b-sous"></p>
+    <dl class="stats" id="b-stats"></dl>
+  </header>
+  <section class="bloc" aria-labelledby="t-series"><h2 id="t-series">Séries</h2><div id="b-tours"></div></section>
+  <section class="bloc" aria-labelledby="t-exos"><h2 id="t-exos">Par exercice</h2><div id="b-exos"></div></section>
+  <section class="bloc" aria-labelledby="t-kcal"><h2 id="t-kcal">Calcul des calories</h2><p class="aide-kcal" id="b-kcal"></p></section>
   <div class="deux"><button id="copier" class="large">Copier le bilan</button><button id="effacer" class="large">Supprimer</button></div>
   <div class="barre"><button id="retour" class="principal">Retour à l'accueil</button></div>
 </main>

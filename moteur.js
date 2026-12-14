@@ -253,6 +253,7 @@
     }
     terminerTour(t, cause) {
       if (this.etat !== 'effort') return;
+      if (cause === 'manuel' && this.reps > 0 && this.derniereRep !== null) t = Math.max(this.debut, Math.min(t, this.derniereRep + 1.5));
       this.tours.push({ exo: this.etape.exo, objectif: this.etape.objectif, charge: this.etape.charge || 0, reps: this.reps, duree: t - this.debut, repos: this.fin === null ? 0 : this.debut - this.fin });
       this._avant = { debut: this.debut, fin: this.fin, index: this.index, derniereRep: this.derniereRep };
       this.fin = t; this.etat = 'repos'; this.essai = null; this.index++; this.verrou = t + 2.5;
