@@ -56,6 +56,8 @@
     // Deux mesures, on garde la plus nette : hauteur du poignet au-dessus de l'épaule, et pli du coude (vue de profil)
     couche: { met: 5, charge: 'barre', nom: 'Développé couché (barre)', vue: 'De profil, téléphone à hauteur du banc', min: .7, f: couche },
     coucheH: { met: 5, charge: 'halteres', nom: 'Développé couché (haltères)', vue: 'De profil, téléphone à hauteur du banc', min: .7, f: couche },
+    // Poulie avec corde : départ coudes pliés, bout bras tendus (vers le bas ou à l'horizontale, seul le pli du coude compte)
+    triceps: { met: 5, charge: 'machine', nom: 'Extension triceps à la corde', vue: 'De profil, coude et main visibles', min: .6, f: k => { const v = ponderee(cotes(k, [0, 1, 2], (e, c, p) => angle(e, c, p))); return v === null ? null : entre(v, 80, 158); } },
     traction: { met: 7.5, charge: 'corps', nom: 'Tractions', vue: 'De face ou de dos', min: .7, f: k => { const v = moyenne(levee(k)); return v === null || v < -.15 ? null : 1 - entre(v, .25, .9); } },
     curl: { met: 5, charge: 'halteres', nom: 'Curls biceps', vue: 'De profil ou de face', min: .6, f: k => { const v = cotes(k, [0, 1, 2], (e, c, p) => c.y < e.y ? null : angle(e, c, p)); return v.length ? 1 - entre(Math.min(...v.map(a => a.v)), 60, 150) : null; } },
     developpe: { met: 5, charge: 'halteres', nom: 'Développé épaules', vue: 'De face', min: .6, f: k => { const v = moyenne(levee(k)); return v === null ? null : entre(v, .3, .88); } },
@@ -104,6 +106,7 @@
     dips: [coude, hauteur([9, 10])],
     couche: [coude, hauteur([9, 10]), hauteur([7, 8])],
     coucheH: [coude, hauteur([9, 10]), hauteur([7, 8])],
+    triceps: [coude, hauteur([9, 10])],
     traction: [coude, hauteur([0]), hauteur([5, 6])],
     curl: [coude, hauteur([9, 10])],
     developpe: [coude, hauteur([9, 10]), hauteur([7, 8])],
