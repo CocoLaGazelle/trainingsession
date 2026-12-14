@@ -47,15 +47,18 @@
     <button id="quitter" class="rond" aria-label="Terminer la séance"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg><span>Terminer ?</span></button>
   </div>
   <div class="panneau">
-    <div class="quoi"><b id="exo"></b><span id="etape"></span></div>
-    <div class="poids"><small id="l-charge">Charge</small><span class="pas" id="s-charge"><button aria-label="Diminuer la charge">−</button><button class="val" aria-label="Charge, toucher pour saisir"></button><button aria-label="Augmenter la charge">+</button></span></div>
+    <div class="quoi"><div class="nomexo"><b id="exo"></b><button id="charge-txt" aria-label="Ajuster la charge"></button></div><span id="etape"></span></div>
     <div class="chiffres">
-      <button id="compte" aria-label="Ajouter une répétition"><span id="reps">0</span><small id="but"></small></button>
-      <div class="temps"><div><small id="l-chrono">Tour</small><time id="chrono">0:00,0</time></div><div class="petit"><div><small>Total</small><time id="total">0:00</time></div><div><small>kcal</small><time id="kcal">0</time></div></div></div>
+      <button id="compte" aria-haspopup="dialog"><span id="reps">0</span><small id="but"></small></button>
+      <div class="temps"><div><small id="l-chrono">Tour</small><time id="chrono">0:00,0</time></div><p class="petit">Total <time id="total">0:00</time><span aria-hidden="true">·</span><time id="kcal">0</time> kcal</p></div>
     </div>
-    <ol id="tours"></ol>
-    <div class="cmd"><button id="moins" aria-label="Retirer une répétition">−1</button><button id="action" class="principal"></button><button id="pause">Pause</button></div>
+    <div class="cmd"><button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M8 5v14M16 5v14"/><path class="i-play" d="M7 4.5v15l12-7.5z"/></svg></button><button id="action" class="principal"></button></div>
     <button id="second"></button>
+    <div id="pop" class="pop" role="dialog" aria-labelledby="pop-t" hidden>
+      <div class="pop-l"><small id="pop-t">Répétitions</small><span class="pas" id="s-reps"><button aria-label="Retirer une répétition">−</button><output id="pop-n" aria-live="polite"></output><button aria-label="Ajouter une répétition">+</button></span></div>
+      <div class="pop-l"><small id="l-charge">Charge</small><span class="pas" id="s-charge"><button aria-label="Diminuer la charge">−</button><button class="val" aria-label="Charge, toucher pour saisir"></button><button aria-label="Augmenter la charge">+</button></span></div>
+      <button id="pop-ok" class="principal">OK</button>
+    </div>
   </div>
 </main>
 

@@ -166,8 +166,8 @@
     if (reg.son === 'voix' && window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(' '));
     avecCam = cam; pret = false; enPause = false; decale = 0;
     S = new Seance({ programme: reg.programme.map(p => ({ ...p, charge: p.charge || 0 })), passages: reg.passages, repos: reg.repos, finAuto: reg.finAuto, amplitude: reg.amplitude }, signal);
-    ecran.classList.toggle('sans', !cam); $('#compte').setAttribute('aria-label', cam ? 'Ajouter une répétition (appui long)' : 'Ajouter une répétition'); $('#decompte').hidden = true; cx.clearRect(0, 0, toile.width, toile.height);
-    montrer('seance'); statut(cam ? 'Ouverture de la caméra…' : 'Touche le chiffre à chaque répétition'); peindre();
+    ecran.classList.toggle('sans', !cam); $('#compte').setAttribute('aria-label', cam ? 'Ajuster les répétitions et la charge' : 'Ajouter une répétition (appui long pour ajuster)'); $('#decompte').hidden = true; cx.clearRect(0, 0, toile.width, toile.height);
+    montrer('seance'); statut(cam ? 'Ouverture de la caméra…' : 'Touche le chiffre à chaque répétition, appui long pour corriger'); peindre();
     veille();
     if (cam) try {
       await ouvrirCam(); if (moi !== jeton) return fermerCam();
@@ -235,16 +235,19 @@
     if (ecran.dataset.etat !== S.etat) ecran.dataset.etat = S.etat;
     met('#exo', (repos ? 'Suivant : ' : '') + EXOS[e.exo].nom);
     met('#etape', 'Tour ' + (S.tours.length + 1) + (S.c.passages ? ' sur ' + S.c.passages * S.c.programme.length : ''));
-    if (!$('#s-charge input')) met('#s-charge .val', ecrireCharge(e.exo, e.charge || 0)); met('#l-charge', repos ? 'Charge suivante' : 'Charge');
+    const ch = ecrireCharge(e.exo, e.charge || 0);
+    if (!$('#s-charge input')) met('#s-charge .val', ch); met('#l-charge', repos ? 'Charge du prochain tour' : 'Charge');
+    met('#charge-txt', ch); met('#pop-t', repos ? 'Répétitions du dernier tour' : 'Répétitions');
+    met('#pop-n', S.etat === 'effort' ? S.reps : repos ? d.reps : 0);
     met('#reps', S.etat === 'effort' ? S.reps : S.essai ? 1 : repos ? d.reps : 0);
     met('#but', repos && !S.essai ? 'au dernier tour' : e.objectif ? 'sur ' + e.objectif : 'répétitions');
     const minute = repos && S.c.repos;
     met('#l-chrono', enPause ? 'En pause' : repos ? 'Repos' : 'Tour');
     $('#chrono').setAttribute('aria-label', minute ? 'Reprise dans' : ''); met('#chrono', fin(repos ? (minute ? Math.max(0, S.c.repos - S.tempsRepos(t)) + .099 : S.tempsRepos(t)) : S.tempsTour(t))); met('#total', mn(S.total(t))); met('#kcal', Math.round(kcalLive(t)));
-    met('#action', S.etat === 'effort' ? 'Fin du tour' : repos && S.c.repos ? 'Démarrer maintenant' : 'Démarrer'); met('#pause', enPause ? 'Reprendre' : 'Pause');
+    met('#action', S.etat === 'effort' ? 'Fin du tour' : repos && S.c.repos ? 'Démarrer maintenant' : 'Démarrer'); $('#pause').setAttribute('aria-label', enPause ? 'Reprendre' : 'Pause'); $('#pause').classList.toggle('lecture', enPause);
     met('#second', repos ? (S._avant ? 'Reprendre le tour précédent' : '') : S.etat === 'pret' && S.c.programme.length > 1 ? 'Passer cet exercice' : '');
     const c = S.tours.map(x => x.reps).join() + S.tours.length;
-    if (c !== nTours) { nTours = c; $('#tours').innerHTML = S.tours.map((x, i) => `<li>${i + 1}. ${EXOS[x.exo].nom} ${x.reps}${x.charge ? ' × ' + esc(ecrireCharge(x.exo, x.charge)) : ''}</li>`).join(''); $('#tours').scrollLeft = 1e5; }
+    if (c !== nTours) nTours = c;
   }
   // Calories depuis le début : tours terminés + tour ou repos en cours
   function kcalLive(t) {
@@ -262,11 +265,22 @@
     // Changée pendant un tour : s'applique à ce tour
     peindre();
   };
-  let presse = null;
-  $('#compte').onclick = actif(t => { if (!avecCam) S.corriger(1, t); else statut('Appui long sur le chiffre pour ajouter une répétition'); });
-  $('#compte').addEventListener('pointerdown', () => { if (avecCam) presse = setTimeout(actif(t => { S.corriger(1, t); vibre(30); }), 550); });
+  /* Panneau Ajuster : corriger les répétitions et la charge, sans encombrer l'écran */
+  let presse = null, long = false, ferme = null;
+  const pop = $('#pop');
+  function ouvrirPop() { if (!S || !pret) return; pop.hidden = false; peindre(); $('#pop-ok').focus(); relancePop(); }
+  function fermerPop() { if (pop.hidden) return; pop.hidden = true; clearTimeout(ferme); $('#compte').focus(); }
+  const relancePop = () => { clearTimeout(ferme); ferme = setTimeout(() => { if (pop.querySelector('input')) relancePop(); else fermerPop(); }, 6000); };
+  $('#compte').onclick = actif(t => { if (long) { long = false; return; } if (avecCam) ouvrirPop(); else S.corriger(1, t); });
+  $('#compte').addEventListener('pointerdown', () => { long = false; if (!avecCam) presse = setTimeout(() => { long = true; vibre(30); ouvrirPop(); }, 550); });
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('#compte').addEventListener(ev, () => clearTimeout(presse));
-  $('#compte').addEventListener('contextmenu', e => e.preventDefault()); $('#moins').onclick = actif(t => S.corriger(-1, t));
+  $('#compte').addEventListener('contextmenu', e => e.preventDefault());
+  $('#charge-txt').onclick = ouvrirPop;
+  $('#s-reps').onclick = e => { const b = e.target.closest('button'); if (!b) return; actif(t => S.corriger(b === b.parentElement.firstElementChild ? -1 : 1, t))(); peindre(); relancePop(); };
+  $('#pop-ok').onclick = fermerPop;
+  pop.addEventListener('keydown', e => { if (e.key === 'Escape') fermerPop(); });
+  pop.addEventListener('pointerdown', relancePop);
+  document.addEventListener('pointerdown', e => { if (!pop.hidden && !pop.contains(e.target) && !e.target.closest('#compte, #charge-txt')) fermerPop(); });
   $('#second').onclick = actif(t => S.etat === 'repos' ? S.reprendre(t) : S.passer());
   $('#pause').onclick = () => { if (!pret) return; if (enPause) { decale += performance.now() - pauseA; enPause = false; statut(''); } else { pauseA = performance.now(); enPause = true; peindre(); } };
   $('#tourner').onclick = async () => { reg.cam = reg.cam === 'user' ? 'environment' : 'user'; ecrire('repete-reglages', reg); try { await ouvrirCam(); } catch (e) { statut('Cette caméra n\'est pas disponible'); reg.cam = reg.cam === 'user' ? 'environment' : 'user'; ouvrirCam().catch(() => { }); } };
