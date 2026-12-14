@@ -165,3 +165,10 @@ time{font:700 min(14.5vw,9vh)/.95 BC,sans-serif;display:block;white-space:nowrap
 #profil fieldset{margin-bottom:18px}
 .petit{display:flex;gap:22px}
 .aide-kcal{margin-top:12px}
+
+/* Version 13 : croix pour retirer un exercice */
+.exo{align-items:start}
+.exo svg.fig{align-self:start;margin-top:4px}
+.exo .sup{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;background:var(--champ);color:var(--encre);display:grid;place-items:center;text-decoration:none;align-self:start}
+.exo .sup svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+.exo .sup:active{background:var(--rouge);color:#fff}
